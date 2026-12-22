@@ -1,11 +1,11 @@
 # Life-KB · 生活知识块库
 
-把摄影、时间、社交、旅行、吃喝、玩乐、购物、学习、生活……拆成一块块**能查、能改、能复用**的 `block`。
+把摄影、时间、运动、健身、护肤、每日安排、团建聚会、美食探店、社交、旅行、吃喝、玩乐、购物、过年、考试周、朋友圈动态、微信聊天、学习、生活……拆成一块块**能查、能改、能复用**的 `block`。
 
 - 线上预览：https://sincuyang.github.io/life-kb/
 - 纯文字导出：https://sincuyang.github.io/life-kb/full-overview.txt
 
-**现在的内容**：**388 个 block**。摄影 72 · 时间 63 · 运动 15 · 健身 20 · 护肤 21 · 每日安排 19 · 团建聚会 16 · 美食探店 18 · 过年 18 · 购物 17 · 社交 29 · 旅行 29 · 吃喝 26 · 玩乐 25；学习 / 生活待填。已把「吃喝玩乐」拆成 `food`（吃喝）与 `play`（玩乐）两个 domain。
+**现在的内容**：**469 个 block**。摄影 72 · 时间 63 · 运动 15 · 健身 20 · 护肤 21 · 每日安排 19 · 团建聚会 16 · 美食探店 18 · 过年 18 · 考试周 17 · 朋友圈动态 18 · 微信聊天 21 · 购物 17 · 学习 25 · 社交 29 · 旅行 29 · 吃喝 26 · 玩乐 25；生活待填。已把「吃喝玩乐」拆成 `food`（吃喝）与 `play`（玩乐）两个 domain。
 
 ---
 
@@ -55,7 +55,8 @@ life-kb/
 │  ├─ sport/ fitness/ skincare/ daily/  第 1 批：75 个 block
 │  ├─ teamup/ foodhunt/ springfestival/ 第 2 批：52 个 block
 │  ├─ shopping/               17 个 block
-│  └─ social/ travel/ food/ play/ learning/ life/
+│  ├─ examweek/ moments/ wechat/ learning/  第 3 批：81 个 block
+│  └─ social/ travel/ food/ play/ life/
 ├─ schema/
 │  ├─ block.schema.json       block 字段定义
 │  ├─ time-meta.schema.json   时间块 meta 字段定义
@@ -140,7 +141,7 @@ node scripts/kb.mjs taxonomy                     # 列出 domain / section
 npm install
 node scripts/kb.mjs validate
 node scripts/kb.mjs export --out public/full-overview.txt
-npm run build                  # dist/：首页 + 时间线 + 388 个详情页
+npm run build                  # dist/：首页 + 时间线 + 469 个详情页
 # 发布：把 dist 复制到 docs/ 后 push（GitHub Pages 从 docs/ 发布）
 Copy-Item dist docs -Recurse -Force
 git add -A; git commit -m "..."; git push

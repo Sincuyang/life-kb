@@ -299,6 +299,116 @@
       ]
     },
     {
+      "slug": "examweek",
+      "name": "考试周",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "timeline",
+          "name": "倒排"
+        },
+        {
+          "slug": "methods",
+          "name": "方法"
+        },
+        {
+          "slug": "plan",
+          "name": "计划"
+        },
+        {
+          "slug": "state",
+          "name": "状态"
+        },
+        {
+          "slug": "checklist",
+          "name": "清单"
+        },
+        {
+          "slug": "review",
+          "name": "复盘"
+        }
+      ]
+    },
+    {
+      "slug": "moments",
+      "name": "朋友圈动态",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "content",
+          "name": "内容"
+        },
+        {
+          "slug": "copy",
+          "name": "文案"
+        },
+        {
+          "slug": "photo",
+          "name": "图片"
+        },
+        {
+          "slug": "privacy",
+          "name": "隐私"
+        },
+        {
+          "slug": "interact",
+          "name": "互动"
+        },
+        {
+          "slug": "plan",
+          "name": "方案"
+        }
+      ]
+    },
+    {
+      "slug": "wechat",
+      "name": "微信聊天",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "open",
+          "name": "开场"
+        },
+        {
+          "slug": "reply",
+          "name": "接话"
+        },
+        {
+          "slug": "topics",
+          "name": "话题"
+        },
+        {
+          "slug": "rhythm",
+          "name": "节奏"
+        },
+        {
+          "slug": "scenes",
+          "name": "场景"
+        },
+        {
+          "slug": "deepen",
+          "name": "升温"
+        },
+        {
+          "slug": "avoid",
+          "name": "避坑"
+        },
+        {
+          "slug": "plan",
+          "name": "方案"
+        }
+      ]
+    },
+    {
       "slug": "social",
       "name": "社交",
       "sections": [
@@ -449,20 +559,36 @@
       "name": "学习",
       "sections": [
         {
-          "slug": "method",
-          "name": "学习方法"
+          "slug": "overview",
+          "name": "总览"
         },
         {
-          "slug": "skill",
-          "name": "技能"
+          "slug": "direction",
+          "name": "方向"
         },
         {
-          "slug": "exam",
-          "name": "考试"
+          "slug": "plans",
+          "name": "类别"
         },
         {
-          "slug": "tool",
-          "name": "工具"
+          "slug": "methods",
+          "name": "方法"
+        },
+        {
+          "slug": "assessment",
+          "name": "考核"
+        },
+        {
+          "slug": "workflow",
+          "name": "工作流"
+        },
+        {
+          "slug": "prep",
+          "name": "清单"
+        },
+        {
+          "slug": "plan",
+          "name": "方案"
         }
       ]
     },
