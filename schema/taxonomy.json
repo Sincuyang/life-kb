@@ -193,6 +193,112 @@
       ]
     },
     {
+      "slug": "teamup",
+      "name": "团建聚会",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "formats",
+          "name": "形式"
+        },
+        {
+          "slug": "games",
+          "name": "游戏"
+        },
+        {
+          "slug": "agenda",
+          "name": "流程"
+        },
+        {
+          "slug": "roles",
+          "name": "分工"
+        },
+        {
+          "slug": "pitfalls",
+          "name": "避坑"
+        },
+        {
+          "slug": "plan",
+          "name": "方案"
+        }
+      ]
+    },
+    {
+      "slug": "foodhunt",
+      "name": "美食探店",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "pick",
+          "name": "选店"
+        },
+        {
+          "slug": "order",
+          "name": "点单"
+        },
+        {
+          "slug": "photo",
+          "name": "拍照"
+        },
+        {
+          "slug": "review",
+          "name": "评价"
+        },
+        {
+          "slug": "avoid",
+          "name": "避坑"
+        },
+        {
+          "slug": "plan",
+          "name": "方案"
+        }
+      ]
+    },
+    {
+      "slug": "springfestival",
+      "name": "过年",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "timeline",
+          "name": "时间线"
+        },
+        {
+          "slug": "todo",
+          "name": "事项"
+        },
+        {
+          "slug": "food",
+          "name": "年味"
+        },
+        {
+          "slug": "activities",
+          "name": "活动"
+        },
+        {
+          "slug": "etiquette",
+          "name": "礼仪"
+        },
+        {
+          "slug": "safety",
+          "name": "安全"
+        },
+        {
+          "slug": "plan",
+          "name": "方案"
+        }
+      ]
+    },
+    {
       "slug": "social",
       "name": "社交",
       "sections": [
@@ -309,6 +415,14 @@
       "name": "购物",
       "sections": [
         {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "need",
+          "name": "需求"
+        },
+        {
           "slug": "clothes",
           "name": "服饰"
         },
@@ -323,6 +437,10 @@
         {
           "slug": "avoid",
           "name": "避坑"
+        },
+        {
+          "slug": "plan",
+          "name": "方案"
         }
       ]
     },
