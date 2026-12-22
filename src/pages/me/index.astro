@@ -1,5 +1,9 @@
 ---
 import AppShell from '../../layouts/AppShell.astro';
+import { loadBlocks } from '../../../scripts/kb-lib.mjs';
+import { legacyTimelineEvents } from '../../scripts/v2/legacy-time.mjs';
+
+const legacyEvents = legacyTimelineEvents(loadBlocks(), import.meta.env.BASE_URL);
 ---
 
 <AppShell active="me" pageTitle="我的">
@@ -66,11 +70,13 @@ import AppShell from '../../layouts/AppShell.astro';
     <p class="v2-muted">个人知识库 + 个人管理 Dashboard。知识库仍由 <code>data/**/*.md</code> 构建；2.0 的待办、时间线、课程、招聘数据来自浏览器本地（schemaVersion 2）。</p>
     <div class="v2-btnrow"><a class="v2-btn sm" href="../dashboard/">→ 去首页 Dashboard</a><a class="v2-btn sm" href="../">→ 打开知识库</a></div>
   </section>
+  <script type="application/json" id="legacy-events-json" set:html={JSON.stringify(legacyEvents)}></script>
 </AppShell>
 
 <script>
   import { loadDb } from '../../scripts/v2/store.mjs';
   const $ = (id) => document.getElementById(id);
+  const legacyTimeEvents = JSON.parse(document.getElementById('legacy-events-json')?.textContent || '[]');
   function paint() {
     const db = loadDb();
     const cs = db.courses || []; const jobs = db.jobs || [];
@@ -79,7 +85,7 @@ import AppShell from '../../layouts/AppShell.astro';
     $('hubAcad').textContent = cs.length + ' 门课 · ' + earned + ' 学分';
     $('hubJobs').textContent = jobs.length + ' 条 · 推进中 ' + activeJobs;
     $('hubTasks').textContent = (db.tasks || []).length + ' 条';
-    $('hubTimeline').textContent = (db.timeline || []).length + ' 个事件';
+    $('hubTimeline').textContent = (db.timeline || []).length + ' 个人 · ' + legacyTimeEvents.length + ' 旧';
   }
   paint();
   window.addEventListener('storage', (e) => { if (e.key === 'life-kb:v2:db') paint(); });

@@ -1,10 +1,12 @@
 ---
 import AppShell from '../layouts/AppShell.astro';
 import { loadBlocks, loadTaxonomy } from '../../scripts/kb-lib.mjs';
+import { legacyTimelineEvents } from '../scripts/v2/legacy-time.mjs';
 
 const base = import.meta.env.BASE_URL;
 const blocks = loadBlocks();
 const taxonomy = loadTaxonomy();
+const legacyEvents = legacyTimelineEvents(blocks, base);
 const counts = {};
 for (const b of blocks) counts[b.domain_slug] = (counts[b.domain_slug] || 0) + 1;
 const allDomains = taxonomy.domains.map((d) => ({ slug: d.slug, name: d.name, count: counts[d.slug] || 0 }));
@@ -120,6 +122,7 @@ const activeDomainCount = allDomains.filter((d) => d.count > 0).length;
   </div>
 
   <noscript><p class="v2-noscript">Life-KB 2.0 的 Dashboard 与个人管理数据需要 JavaScript。知识库本身仍可正常浏览。</p></noscript>
+  <script type="application/json" id="legacy-events-json" set:html={JSON.stringify(legacyEvents)}></script>
 </AppShell>
 
 <script>
@@ -130,6 +133,7 @@ const activeDomainCount = allDomains.filter((d) => d.count > 0).length;
 
   const base = document.body.dataset.base || '/';
   const db = loadDb();
+  const legacyTimeEvents = JSON.parse(document.getElementById('legacy-events-json')?.textContent || '[]');
   const now = Date.now();
   const today = localDateStr();
   const dateNow = new Date();
@@ -168,7 +172,7 @@ const activeDomainCount = allDomains.filter((d) => d.count > 0).length;
         ? '按计划推进今天'
         : '今天，从最重要的一件事开始';
   set('dashHeadline', headline);
-  set('dashSub', `${today} ${wd} · 本机已录入 ${tasks.length} 条待办、${(db.timeline || []).length} 个时间线事件`);
+  set('dashSub', `${today} ${wd} · 本机 ${tasks.length} 条待办 · ${(db.timeline || []).length} 个个人时间线事件 + ${legacyTimeEvents.length} 个旧时间线事件`);
 
   function priorityClass(p) { return p === '紧急' ? 'v2-badge-red' : p === '重要' ? 'v2-badge-amber' : 'v2-badge-gray'; }
   function taskStatusClass(s) { return s === '已逾期' ? 'v2-badge-red' : s === '已完成' ? 'v2-badge-green' : s === '进行中' ? 'v2-badge-blue' : 'v2-badge-gray'; }
@@ -197,22 +201,36 @@ const activeDomainCount = allDomains.filter((d) => d.count > 0).length;
   renderUpcoming();
 
   // ---- timeline preview ----
+  function eventPeriod(e) {
+    const start = String(e.date || '');
+    const end = String(e.endDate || start);
+    if (end && end < today) return 'past';
+    if (start > today) return 'future';
+    return 'today';
+  }
+
   function renderTimeline() {
     const host = $('dashTimeline');
     if (!host) return;
-    const events = [...(db.timeline || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const events = [...(db.timeline || []), ...legacyTimeEvents].sort((a, b) => String(a.date).localeCompare(String(b.date)));
     if (!events.length) {
-      host.innerHTML = '<div class="v2-empty">还没有个人时间线事件。<a href="' + base + 'timeline/">去添加 →</a></div>';
+      host.innerHTML = '<div class="v2-empty">还没有时间线事件。<a href="' + base + 'timeline/">去添加 →</a></div>';
       return;
     }
-    const past = events.filter((e) => e.date < today).slice(-2);
-    const onToday = events.filter((e) => e.date === today);
-    const future = events.filter((e) => e.date > today).slice(0, 4);
-    const groups = [['过去', past], ['今天', onToday], ['未来', future]];
-    const row = (e) => '<a class="v2-row" href="' + base + 'timeline/?open=' + encodeURIComponent(e.id) + '">' +
-      '<div class="v2-row-date">' + esc(fmtDateShort(e.date)) + '</div>' +
+    const past = events.filter((e) => eventPeriod(e) === 'past').slice(-2);
+    const onToday = events.filter((e) => eventPeriod(e) === 'today');
+    const future = events.filter((e) => eventPeriod(e) === 'future').slice(0, 4);
+    const groups = [['过去', past], ['今天 / 进行中', onToday], ['未来', future]];
+    const row = (e) => {
+      const legacy = e.readOnly === true;
+      const href = legacy ? e.sourceHref : base + 'timeline/?open=' + encodeURIComponent(e.id);
+      const small = e.endDate && e.endDate !== e.date
+        ? (e.date <= today && today <= e.endDate ? '进行中' : '至 ' + fmtDateShort(e.endDate)) : '';
+      return '<a class="v2-row" href="' + esc(href) + '">' +
+      '<div class="v2-row-date">' + esc(fmtDateShort(e.date)) + (small ? '<small>' + esc(small) + '</small>' : '') + '</div>' +
       '<div class="v2-row-body"><div class="v2-row-title">' + esc(e.title) + '</div>' +
-      '<div class="v2-row-meta">' + badge(e.type, 'v2-badge-gray') + (e.importance === '高' ? badge('高', 'v2-badge-amber') : '') + '</div></div></a>';
+      '<div class="v2-row-meta">' + badge(e.type, 'v2-badge-gray') + (legacy ? badge('旧', 'v2-badge-blue') : '') + (e.importance === '高' ? badge('高', 'v2-badge-amber') : '') + '</div></div></a>';
+    };
     host.innerHTML = groups.map(([label, items]) => items.length ? '<div class="v2-group-label">' + label + '</div>' + items.map(row).join('') : '').join('');
   }
   renderTimeline();

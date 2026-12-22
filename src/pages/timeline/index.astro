@@ -1,6 +1,11 @@
 ---
 import AppShell from '../../layouts/AppShell.astro';
 import { TIMELINE_TYPES, IMPORTANCES } from '../../scripts/v2/store.mjs';
+import { loadBlocks } from '../../../scripts/kb-lib.mjs';
+import { legacyTimelineEvents } from '../../scripts/v2/legacy-time.mjs';
+
+const base = import.meta.env.BASE_URL;
+const legacyEvents = legacyTimelineEvents(loadBlocks(), base);
 ---
 
 <AppShell active="timeline" pageTitle="个人时间线">
@@ -8,9 +13,14 @@ import { TIMELINE_TYPES, IMPORTANCES } from '../../scripts/v2/store.mjs';
     <div>
       <div class="v2-eyebrow">PERSONAL TIMELINE</div>
       <h1>个人时间线</h1>
-      <p>学期 / 考试 / 实习 / 求职 / 项目 / 生活事件 — 全部由你自己录入</p>
+      <p>旧时间线的校历 / 假期 / 考试自动带入（只读）· 你的个人事件由你自己添加</p>
     </div>
     <button type="button" class="v2-btn primary" id="tlNew">＋ 新事件</button>
+  </div>
+
+  <div class="v2-notice">
+    📌 已自动带入旧时间线的 <b>{legacyEvents.length}</b> 个重要事件（假期、考试、学期 / 报到、招聘批次等），来自 <a href={`${base}time/`}>旧时间线页</a>。
+    它们是<b>只读</b>的，不计入你的个人时间线数据与备份，也不会被编辑 / 删除；点「查看原知识块」可看原始条目和来源。
   </div>
 
   <div class="v2-toolbar" role="search">
@@ -86,6 +96,7 @@ import { TIMELINE_TYPES, IMPORTANCES } from '../../scripts/v2/store.mjs';
       </form>
     </div>
   </dialog>
+  <script type="application/json" id="legacy-events-json" set:html={JSON.stringify(legacyEvents)}></script>
 </AppShell>
 
 <script>
@@ -100,6 +111,7 @@ import { TIMELINE_TYPES, IMPORTANCES } from '../../scripts/v2/store.mjs';
   const periodTabs = $('tlPeriodTabs');
   const dialog = $('tlDialog');
   const today = localDateStr();
+  const legacyTimeEvents = JSON.parse($('legacy-events-json').textContent || '[]');
   const state = { view: 'timeline', period: 'all', type: '', importance: '', q: '' };
   let viewMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let selectedDate = '';
@@ -110,17 +122,22 @@ import { TIMELINE_TYPES, IMPORTANCES } from '../../scripts/v2/store.mjs';
 
   function getDb() { return loadDb(); }
 
+  /** 过去 / 今天 / 未来，把跨多天的旧时间线事件归到「今天（进行中）」。 */
+  function eventPeriod(e) {
+    const start = String(e.date || '');
+    const end = String(e.endDate || start);
+    if (end && end < today) return 'past';
+    if (start > today) return 'future';
+    return 'today';
+  }
+
   function filteredEvents(db) {
     const q = state.q.toLowerCase();
-    return (db.timeline || []).filter((e) => {
+    return [...(db.timeline || []), ...legacyTimeEvents].filter((e) => {
       if (state.type && e.type !== state.type) return false;
       if (state.importance && e.importance !== state.importance) return false;
-      if (q && ![e.title, e.description, e.type].join(' ').toLowerCase().includes(q)) return false;
-      if (state.view === 'timeline') {
-        if (state.period === 'past' && !(e.date < today)) return false;
-        if (state.period === 'today' && e.date !== today) return false;
-        if (state.period === 'future' && !(e.date > today)) return false;
-      }
+      if (q && ![e.title, e.description, e.dateText, e.nextAction, e.type].join(' ').toLowerCase().includes(q)) return false;
+      if (state.view === 'timeline' && state.period !== 'all' && eventPeriod(e) !== state.period) return false;
       return true;
     }).sort((a, b) => String(a.date).localeCompare(String(b.date)) || (IMPORTANCE_ORDER[a.importance] ?? 9) - (IMPORTANCE_ORDER[b.importance] ?? 9));
   }
@@ -130,27 +147,50 @@ import { TIMELINE_TYPES, IMPORTANCES } from '../../scripts/v2/store.mjs';
     return (db.tasks || []).find((t) => t.id === id)?.title || '（关联事项已删除）';
   }
 
+  function dateRangeLabel(e) {
+    const full = (s) => { const d = parseDateOnly(s); return d ? d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日' : fmtDate(s); };
+    const start = e.readOnly ? full(e.date) : fmtDate(e.date);
+    if (!e.endDate || e.endDate === e.date) return start;
+    const end = e.readOnly ? full(e.endDate) : fmtDate(e.endDate);
+    const a = parseDateOnly(e.date), b = parseDateOnly(e.endDate);
+    const n = a && b ? Math.round((b.getTime() - a.getTime()) / 86400000) + 1 : 0;
+    return start + ' – ' + end + (n > 0 ? '（' + n + ' 天）' : '');
+  }
+
   function eventCard(e, db) {
-    const rel = e.taskId ? '<div class="v2-item-meta">🔗 ' + esc(taskTitle(db, e.taskId)) + '</div>' : '';
-    return '<article class="v2-item" data-id="' + esc(e.id) + '">' +
+    const legacy = e.readOnly === true;
+    const rel = !legacy && e.taskId ? '<div class="v2-item-meta">🔗 ' + esc(taskTitle(db, e.taskId)) + '</div>' : '';
+    const source = legacy
+      ? '<div class="v2-item-meta">' + badge('只读 · 旧时间线', 'v2-badge-blue') + (e.certainty === 'tentative' ? badge('待确认', 'v2-badge-amber') : '') + (e.priority ? badge(e.priority, 'v2-badge-gray') : '') + '</div>'
+      : '';
+    const next = legacy && e.nextAction ? '<p class="v2-item-desc v2-muted">下一步：' + esc(e.nextAction) + '</p>' : '';
+    let actions;
+    if (legacy) {
+      const ext = e.sourceUrl && /^https?:\/\/\S+$/.test(e.sourceUrl)
+        ? ' <a class="v2-btn sm" href="' + esc(e.sourceUrl) + '" target="_blank" rel="noopener">原始来源 ↗</a>' : '';
+      actions = '<div class="v2-item-actions"><a class="v2-btn sm" href="' + esc(e.sourceHref) + '">查看原知识块 →</a>' + ext + '</div>';
+    } else {
+      actions = '<div class="v2-item-actions"><button type="button" class="v2-btn sm" data-action="edit">详情 / 编辑</button><button type="button" class="v2-btn sm danger" data-action="delete">删除</button></div>';
+    }
+    return '<article class="v2-item' + (legacy ? ' v2-item-legacy' : '') + '" data-id="' + esc(e.id) + '">' +
       '<div class="v2-item-top"><div><h3 class="v2-item-title">' + esc(e.title) + '</h3>' +
-      '<div class="v2-item-meta">' + badge(e.type, 'v2-badge-gray') + badge('重要 ' + e.importance, impClass(e.importance)) + '<span>📅 ' + esc(fmtDate(e.date)) + '</span></div></div></div>' +
-      (e.description ? '<p class="v2-item-desc">' + esc(e.description) + '</p>' : '') + rel +
-      '<div class="v2-item-actions"><button type="button" class="v2-btn sm" data-action="edit">详情 / 编辑</button><button type="button" class="v2-btn sm danger" data-action="delete">删除</button></div></article>';
+      '<div class="v2-item-meta">' + badge(e.type, 'v2-badge-gray') + badge('重要 ' + e.importance, impClass(e.importance)) + '<span>📅 ' + esc(dateRangeLabel(e)) + '</span></div></div></div>' +
+      (e.description ? '<p class="v2-item-desc">' + esc(e.description) + '</p>' : '') + next + source + rel + actions + '</article>';
   }
 
   function renderTimelineList() {
     const db = getDb();
     const events = filteredEvents(db);
-    $('tlCount').textContent = '显示 ' + events.length + ' / ' + (db.timeline || []).length + ' 条';
+    const personalCount = (db.timeline || []).length;
+    $('tlCount').textContent = '显示 ' + events.length + ' / ' + (personalCount + legacyTimeEvents.length) + ' 条 · 个人 ' + personalCount + ' + 旧 ' + legacyTimeEvents.length;
     if (!events.length) {
       $('tlList').innerHTML = '<div class="v2-empty">没有匹配的事件。<br />换个筛选，或点右上角「＋ 新事件」。</div>';
       return;
     }
-    const past = events.filter((e) => e.date < today);
-    const onToday = events.filter((e) => e.date === today);
-    const future = events.filter((e) => e.date > today);
-    const groups = [['过去', past], ['今天', onToday], ['未来', future]];
+    const past = events.filter((e) => eventPeriod(e) === 'past');
+    const onToday = events.filter((e) => eventPeriod(e) === 'today');
+    const future = events.filter((e) => eventPeriod(e) === 'future');
+    const groups = [['过去', past], ['今天 / 进行中', onToday], ['未来', future]];
     $('tlList').innerHTML = groups.filter(([, arr]) => arr.length).map(([label, arr]) =>
       '<div class="v2-group-label">' + label + '（' + arr.length + '）</div>' + arr.map((e) => eventCard(e, db)).join('')
     ).join('');
@@ -165,7 +205,7 @@ import { TIMELINE_TYPES, IMPORTANCES } from '../../scripts/v2/store.mjs';
     const events = filteredEvents(db).filter((e) => String(e.date).slice(0, 7) === monthStr(viewMonth));
     const byDate = {};
     for (const e of events) (byDate[e.date] ||= []).push(e);
-    $('tlCount').textContent = '本月 ' + events.length + ' 个 · 共 ' + (db.timeline || []).length + ' 条';
+    $('tlCount').textContent = '本月 ' + events.length + ' 个 · 共 ' + ((db.timeline || []).length + legacyTimeEvents.length) + ' 条';
     const first = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
     const days = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0).getDate();
     const offset = (first.getDay() + 6) % 7; // Monday first
@@ -206,9 +246,6 @@ import { TIMELINE_TYPES, IMPORTANCES } from '../../scripts/v2/store.mjs';
     state.type = $('tlTypeFilter').value;
     state.importance = $('tlImportanceFilter').value;
     if (state.view === 'timeline') {
-      const db = getDb();
-      const events = filteredEvents(db);
-      $('tlCount').textContent = '显示 ' + events.length + ' / ' + (db.timeline || []).length + ' 条';
       renderTimelineList();
     } else {
       renderMonth();
@@ -221,7 +258,7 @@ import { TIMELINE_TYPES, IMPORTANCES } from '../../scripts/v2/store.mjs';
     $('tlTimelineView').hidden = view !== 'timeline';
     $('tlMonthView').hidden = view !== 'month';
     periodTabs.hidden = view !== 'timeline';
-    if (view === 'month') renderMonth(); else { const db = loadDb(); const events = filteredEvents(db); $('tlCount').textContent = '显示 ' + events.length + ' / ' + (db.timeline || []).length + ' 条'; renderTimelineList(); }
+    if (view === 'month') renderMonth(); else renderTimelineList();
   }
 
   viewTabs.addEventListener('click', (ev) => {

@@ -15,6 +15,7 @@
 - **个人数据存储**：只存当前浏览器 `localStorage` 的 `life-kb:v2:db`（`schemaVersion: 2`）；不写入 `data/`，**不要提交含个人数据的备份 JSON 到公开仓库**。数据不跨设备同步。
 - **路由**：`/dashboard/` · `/tasks/` · `/timeline/` · `/me/` · `/me/academics/` · `/me/jobs/` · `/me/stats/` · `/me/backup/` · `/me/settings/`
 - **注意**：旧 `/time/` 是只读的时间知识页（校历 / 倒计时 / ICS）；2.0 的**个人时间线**是 `/timeline/`，两者独立。
+- **旧时间线自动带入**：`/timeline/` 与 Dashboard 时间线预览会合并旧 `/time/` 的来源事件（25 个：假期 14、考试 3、学期 / 报到 6、招聘批次 2），构建时由 `scripts/time-events.mjs` 的 `makeTimeEvents()` 映射为只读事件（`src/scripts/v2/legacy-time.mjs`）；带起止日期、来源知识块链接，可筛选 / 搜索 / 月历查看，但不写入 localStorage、不计入备份、不能编辑删除。你的个人事件仍单独存 localStorage。
 - **提醒**：只在 Life-KB 2.0 页面打开时检查（每 30 秒 + 数据变更）；可在「设置」请求浏览器 Notification 权限。纯静态站没有后台服务，页面关闭后无法保证提醒。未来可接 Telegram / 邮件。
 - **2.0 源码入口**：`src/layouts/AppShell.astro`（壳）、`src/pages/dashboard.astro`、`src/pages/tasks/index.astro`、`src/pages/timeline/index.astro`、`src/pages/me/*.astro`、`src/scripts/v2/store.mjs`（数据层/校验/迁移/导入导出）、`src/scripts/v2/reminders.mjs`、`src/styles/v2.css`（全部 `v2-` 前缀，不改旧 `global.css`）。
 - 数据模型：`tasks`（待办/提醒/完成时间）、`timeline`（事件/关联事项）、`courses` + `settings.graduationRequiredCredits`（学业/毕业学分）、`jobs`（投递/笔试/面试/经验）、`settings`（提醒开关等）。「已逾期」由截止时间实时派生，不作为存储状态。

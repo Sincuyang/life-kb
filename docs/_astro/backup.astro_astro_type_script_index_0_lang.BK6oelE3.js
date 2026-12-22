@@ -1,8 +1,0 @@
-import{l as c,j as u,k,s as p,m as b}from"./store.T2EHjj7C.js";import{t as o}from"./ui.Ud1703eB.js";const n=t=>document.getElementById(t);function i(t=c()){n("bkTasks").textContent=(t.tasks||[]).length,n("bkTimeline").textContent=(t.timeline||[]).length,n("bkCourses").textContent=(t.courses||[]).length,n("bkJobs").textContent=(t.jobs||[]).length;const e=localStorage.getItem("life-kb:v2:db")||"";n("bkMeta").textContent=`schemaVersion ${t.schemaVersion||"—"} · 本地约 ${(new Blob([e]).size/1024).toFixed(1)} KB · 更新时间 ${b(t.updatedAt)||"尚未保存"}`}function g(){const t=c(),e=u(t),a=new Date().toISOString().slice(0,16).replace(/[-:T]/g,""),r=new Blob([e],{type:"application/json;charset=utf-8"}),l=URL.createObjectURL(r),s=document.createElement("a");s.href=l,s.download="life-kb-2.0-full-backup-"+a+".json",document.body.appendChild(s),s.click(),s.remove(),window.setTimeout(()=>URL.revokeObjectURL(l),1e4),o("已导出完整备份",{type:"success"})}function m(t){let e;try{e=k(t)}catch(r){o("导入失败："+(r.message||"JSON 无效或版本不兼容"),{type:"warn",timeout:6e3});return}const a=`将用这份备份覆盖当前 2.0 本地数据：
-
-待办 ${e.tasks.length} 条
-时间线 ${e.timeline.length} 个
-课程 ${e.courses.length} 门
-招聘 ${e.jobs.length} 条
-
-当前数据会被覆盖，确定继续吗？`;confirm(a)&&(p(e),i(),o("导入成功：已恢复备份数据",{type:"success"}))}n("bkExport").addEventListener("click",g);n("bkFile").addEventListener("change",async t=>{const e=t.target.files&&t.target.files[0];if(e){try{m(await e.text())}catch{o("读取文件失败",{type:"warn"})}t.target.value=""}});n("bkImportPaste").addEventListener("click",()=>{const t=n("bkPaste").value.trim();if(!t){o("请先粘贴 JSON 文本",{type:"warn"});return}m(t),c().tasks.length>=0&&(n("bkPaste").value="")});i();window.addEventListener("storage",t=>{t.key==="life-kb:v2:db"&&i()});

@@ -222,6 +222,8 @@ a.v2-stat:hover { border-color: var(--v2-accent); }
 .v2-item { background: var(--v2-card); border: 1px solid var(--v2-line); border-radius: 14px; padding: 11px 12px; }
 .v2-item.is-done { opacity: 0.68; }
 .v2-item.is-overdue { border-left: 4px solid var(--v2-red); }
+.v2-item-legacy { background: #fbf9ef; border-style: dashed; }
+.v2-item-legacy .v2-item-title { color: var(--v2-ink-2); }
 .v2-item-top { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; }
 .v2-item-title { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 700; }
 .v2-item.is-done .v2-item-title { text-decoration: line-through; }
