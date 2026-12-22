@@ -184,22 +184,56 @@ add("calendar", "week-now", "list", "现在第几周（2026-12-22 快照）", ["
 # ============================================================
 # holiday
 # ============================================================
-def holiday(suffix, title, line, extra, meta_kw, body_extra=""):
-    body = f"- {line}\n- {extra}\n- 放假天数、调休 / 补班：以国务院办公厅当年通知为准。\n- 学校调课：以广东工业大学教务处 / 学院通知为准。"
-    if body_extra:
-        body += "\n" + body_extra
+def holiday(suffix, title, start, end, date_text, body, phases=None, extra_meta=None):
+    """2027 法定节假日（国务院办公厅 2027 年通知，2026-11-05 发布）。"""
+    kw = dict(start=start, end=end, date_text=date_text, precision="exact")
+    if phases:
+        kw["phases"] = phases
+    if extra_meta:
+        kw.update(extra_meta)
     add("holiday", suffix, "list", title, ["假期", "节假日"], body,
-        M("recurring", "tentative", repeat="每年", source="国务院办公厅节假日安排 + 学校调课通知（待当年发布）",
-          remind=[14, 3], priority="P2", next_action="每年 12 月 / 6 月看下一年放假通知", **meta_kw))
+        M("recurring", "official", repeat="每年", source=GOV,
+          remind=[14, 3], priority="P2",
+          next_action="看学校调课通知；把调休上班日记进日历", **kw))
 
 
-holiday("newyear", "元旦", "公历 1 月 1 日。", "2027-01-01 是周五。", {"date_text": "每年 1 月 1 日（放假看当年通知）"})
-holiday("spring-festival", "春节", "农历正月初一（2027 年是 2 月 6 日）。", "寒假通常覆盖春节；寒假时间见 `time.holiday.winter-2027`。", {"date_text": "农历正月初一（2027-02-06）"})
-holiday("qingming", "清明节", "公历 4 月 4–6 日前后（节气清明）。", "2027 年清明节是 4 月 5 日（周一）。", {"date_text": "2027-04-05（放假安排以通知为准）"})
-holiday("labor-day", "劳动节", "公历 5 月 1 日。", "2027-05-01 是周六；调休看通知。", {"date_text": "每年 5 月 1 日"})
-holiday("dragon-boat", "端午节", "农历五月初五。", "以当年农历为准（约公历 6 月）。", {"date_text": "农历五月初五"})
-holiday("mid-autumn", "中秋节", "农历八月十五。", "以当年农历为准（约公历 9 月）。", {"date_text": "农历八月十五"})
-holiday("national-day", "国庆节", "公历 10 月 1 日。", "2027-10-01 是周五；黄金周安排看通知。", {"date_text": "每年 10 月 1 日起"})
+GOV = "https://www.gov.cn/gongbao/2026/issue_13106/202611/content_7086651.html"
+
+holiday("newyear", "元旦", "2027-01-01", "2027-01-03", "2027-01-01 – 01-03 · 3 天", """
+- 2027 年：1 月 1 日（周五）– 1 月 3 日（周日）放假，共 3 天。
+- 无调休上班。
+- 来源：国务院办公厅关于 2027 年部分节假日安排的通知（国办发明电〔2026〕10 号）。
+- 学校调课以广工教务处 / 学院通知为准。
+""")
+holiday("spring-festival", "春节", "2027-02-05", "2027-02-13", "2027-02-05 – 02-13 · 9 天", """
+- 2027 年：2 月 5 日（农历除夕，周五）– 2 月 13 日（农历正月初八，周六）放假调休，共 9 天。
+- 调休上班：1 月 31 日（周日）、2 月 14 日（周日）。
+- 来源：国办发明电〔2026〕10 号。
+- 寒假时间见 `time.holiday.winter-2027`。
+""", phases=[{"name": "调休上班", "start": "2027-01-31"}, {"name": "调休上班", "start": "2027-02-14"}])
+holiday("qingming", "清明节", "2027-04-03", "2027-04-05", "2027-04-03 – 04-05 · 3 天", """
+- 2027 年：4 月 3 日（周六）– 4 月 5 日（周一）放假，共 3 天。
+- 无调休上班。
+- 来源：国办发明电〔2026〕10 号。
+""")
+holiday("labor-day", "劳动节", "2027-05-01", "2027-05-05", "2027-05-01 – 05-05 · 5 天", """
+- 2027 年：5 月 1 日（周六）– 5 月 5 日（周三）放假调休，共 5 天。
+- 调休上班：5 月 8 日（周六）。
+- 来源：国办发明电〔2026〕10 号。
+""", phases=[{"name": "调休上班", "start": "2027-05-08"}])
+holiday("dragon-boat", "端午节", "2027-06-09", "2027-06-09", "2027-06-09 · 1 天", """
+- 2027 年：6 月 9 日（周三）放假，共 1 天。
+- 来源：国办发明电〔2026〕10 号。
+""")
+holiday("mid-autumn", "中秋节", "2027-09-15", "2027-09-15", "2027-09-15 · 1 天", """
+- 2027 年：9 月 15 日（周三）放假，共 1 天。
+- 来源：国办发明电〔2026〕10 号。
+""")
+holiday("national-day", "国庆节", "2027-10-01", "2027-10-07", "2027-10-01 – 10-07 · 7 天", """
+- 2027 年：10 月 1 日（周五）– 10 月 7 日（周四）放假调休，共 7 天。
+- 调休上班：9 月 26 日（周日）、10 月 9 日（周六）。
+- 来源：国办发明电〔2026〕10 号。
+""", phases=[{"name": "调休上班", "start": "2027-09-26"}, {"name": "调休上班", "start": "2027-10-09"}])
 
 add("holiday", "winter-2027", "list", "2027 寒假（41 天）", ["假期", "寒假"], """
 - 时间：2027-01-16 – 2027-02-25（共 41 天）
@@ -434,23 +468,25 @@ add("exam", "kaoyan", "table", "考研（报名 → 初试 → 复试）", ["考
 | 正式报名 | 10 月 |
 | 网上确认 | 10 月底–11 月初 |
 | 准考证 | 12 月中旬 |
-| 初试 | 12 月下旬 |
+| 初试 | **2026-12-19 – 20（官方）** |
 | 查分 | 次年 2 月下旬 |
 | 国家线 | 次年 3 月 |
 | 复试 / 调剂 | 次年 3–4 月 |
 | 拟录取 | 4–5 月 |
 
-- 官网：中国研究生招生信息网（yz.chsi.com.cn）
+- 官网：中国研究生招生信息网（yz.chsi.com.cn）；中国教育考试网 yankao.neea.edu.cn
 - 以 2027 年招生简章、报考点公告为准；专业课 / 数学 / 英语代码看目标院校。
-""", M("milestone", "tentative", date_text="2027 考研：2026-09 报名 → 2026-12 下旬初试 → 2027-03/04 复试",
-       source="https://yz.chsi.com.cn/（2027 年公告待核对）", remind=[90, 30, 7, 1], priority="P0",
+""", M("milestone", "official", start="2026-12-19", end="2026-12-20",
+       date_text="2027 考研初试 2026-12-19–20",
+       source="https://yankao.neea.edu.cn/xhtml1/folder/1509/5428-1.htm + https://yz.chsi.com.cn/",
+       remind=[90, 30, 7, 1], priority="P0",
        next_action="确认目标院校专业代码与考试科目；按招生简章准备",
        phases=[
            {"name": "预报名", "date_text": "9 月下旬", "precision": "month"},
            {"name": "正式报名", "date_text": "10 月", "precision": "month"},
            {"name": "网上确认", "date_text": "10 月底–11 月初", "precision": "month"},
            {"name": "准考证", "date_text": "12 月中旬", "precision": "month"},
-           {"name": "初试", "date_text": "12 月下旬", "precision": "month"},
+           {"name": "初试", "start": "2026-12-19", "end": "2026-12-20", "date_text": "12 月 19–20 日", "precision": "exact"},
            {"name": "出分", "date_text": "次年 2 月下旬", "precision": "month"},
            {"name": "国家线", "date_text": "次年 3 月", "precision": "month"},
            {"name": "复试 / 调剂", "date_text": "次年 3–4 月", "precision": "month"},
@@ -464,18 +500,20 @@ add("exam", "guokao", "table", "国考（国家公务员考试）", ["考试", "
 | 资格审查 | 报名后 |
 | 报名确认 / 缴费 | 11 月初 |
 | 准考证 | 11 月底 |
-| 公共科目笔试 | 11 月底–12 月初 |
+| 公共科目笔试 | **2026-11-29（官方）**；专业科目 11-28 |
 | 成绩 | 次年 1 月 |
 | 面试 / 体检 / 考察 | 次年 2–3 月起 |
 
-- 官网：国家公务员局（scs.gov.cn）
+- 官网：国家公务员局（scs.gov.cn）；2027 国考公共科目：2026-11-29 9:00–11:00 行测、14:00–17:00 申论。
 - 以当年招考公告和职位表为准；应届生身份多一年机会。
-""", M("recurring", "tentative", repeat="每年（11–12 月笔试）", date_text="公告 10 月；笔试 11 月底–12 月初",
-       source="http://www.scs.gov.cn/（公告待核对）", remind=[60, 30, 7, 1], priority="P1",
+""", M("recurring", "official", repeat="每年（11–12 月笔试）", start="2026-11-28", end="2026-11-29",
+       date_text="2027 国考笔试 2026-11-28–29",
+       source="https://m.gmw.cn/toutiao/2026-11/23/content_1304588548.htm + http://www.scs.gov.cn/",
+       remind=[60, 30, 7, 1], priority="P1",
        next_action="先看职位表里有没有「计算机类」可报岗位",
        phases=[
            {"name": "公告 / 报名", "date_text": "10 月", "precision": "month"},
-           {"name": "笔试", "date_text": "11 月底–12 月初", "precision": "month"},
+           {"name": "笔试", "start": "2026-11-28", "end": "2026-11-29", "date_text": "11 月 28–29 日", "precision": "exact"},
            {"name": "成绩", "date_text": "次年 1 月", "precision": "month"},
            {"name": "面试", "date_text": "次年 2–3 月", "precision": "month"},
        ]))
@@ -486,15 +524,19 @@ add("exam", "guangdong", "table", "广东省考（公务员）", ["考试", "广
 | 公告 / 职位表 | 看公告 |
 | 报名 / 缴费 | 看公告 |
 | 准考证 | 笔试前 |
-| 笔试 | 看公告（通常上半年，近年有调整） |
+| 笔试 | **2026-12-06（周日）** |
 | 成绩 / 面试 | 看公告 |
 
 - 官网：广东省人事考试网 / 广东省委组织部。
 - **不要按去年日期硬套**：广东省考每年时间会变。
 - 与国考可同时准备；职位表筛选「计算机类 / 本科」。
-""", M("recurring", "tentative", repeat="每年（时间看公告）", date_text="以广东省考公告为准",
-       source="广东省人事考试网（公告待核对）", remind=[30, 7, 1], priority="P1",
-       next_action="收藏广东省人事考试网 → 每月看一次公告"))
+- 2027 广东省考笔试：2026-12-06 14:00–15:30 行测、16:15–18:45 申论。
+""", M("recurring", "official", repeat="每年（时间看公告）", start="2026-12-06", end="2026-12-06",
+       date_text="2027 广东省考笔试 2026-12-06",
+       source="https://finance.sina.cn/2026-12-06/detail-inkccyzy7530810.d.html + 广东省人事考试网",
+       remind=[30, 7, 1], priority="P1",
+       next_action="收藏广东省人事考试网 → 每月看一次公告",
+       phases=[{"name": "笔试", "start": "2026-12-06", "end": "2026-12-06", "date_text": "2026-12-06（周日）", "precision": "exact"}]))
 
 add("exam", "jiaozig", "table", "教师资格证（NTCE）", ["考试", "教资"], """
 | 阶段 | 时间（常规） |

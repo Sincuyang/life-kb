@@ -107,6 +107,19 @@ node scripts/kb.mjs taxonomy                     # 列出 domain / section
   https://jwc.gdut.edu.cn/info/1199/4396.htm
 - 时间线页：https://sincuyang.github.io/life-kb/time/
 
+### 时间线页的交互（v1）
+
+- **关键倒计时**：考研初试 / 国考 / 广东省考 / 寒假 / 春季学期 / 暑假，按设备当天实时计算；已过显示「已过 N 天」
+- **今天 / 未来 7 天 / 未来 30 天**：点 tab 切换，窗口 = 与 [今天, 今天+N] 有交集的事件（含进行中）
+- **大四时间轴**：按 2026-2027 学年切成 大四上 / 寒假 / 大四下 / 暑假 四段
+- **筛选**：全部 / 假期 / 考试 / 毕业论文（显示 N / 63）
+- **P0 红色**：倒计时卡、agenda 事件、时间轴、目录里的 P0 都有红色边/徽标
+- **一键导出 .ics**：`public/time.ics`（25 个带日期事件；P0 有提前 7 天 + 1 天闹钟，P1 提前 1 天）
+  → https://sincuyang.github.io/life-kb/time.ics
+- 生成脚本：`scripts/time-events.mjs`（事件展开 / 分类 / 学期分桶 / ICS）+ `scripts/build_time_ics.mjs`
+- `npm run build` 会先跑 `prebuild` 自动生成 `public/time.ics`；也可 `npm run time:ics` 单独跑
+- 数据更新：`scripts/gen_time_blocks.py` 生成 63 个时间块（2027 放假与考研/国考/省考日期已写入）
+
 ### 新增一个分类（domain / section）
 
 编辑 `schema/taxonomy.json`，在 `domains` 里加：

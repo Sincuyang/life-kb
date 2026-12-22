@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "node scripts/build_time_ics.mjs",
     "build": "astro build",
     "preview": "astro preview",
+    "time:ics": "node scripts/build_time_ics.mjs",
     "kb": "node scripts/kb.mjs",
     "validate": "node scripts/kb.mjs validate",
     "export": "node scripts/kb.mjs export"

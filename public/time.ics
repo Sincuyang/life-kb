@@ -1,0 +1,452 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Life-KB//Time Timeline//ZH-CN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Life-KB 时间线（2026-2027 大四）
+X-WR-TIMEZONE:Asia/Shanghai
+BEGIN:VEVENT
+UID:time.calendar.semester-1@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20260831
+DTEND;VALUE=DATE:20270116
+SUMMARY:2026-2027 第一学期（2026 秋）
+DESCRIPTION:下一步：看第 17 周之后还差哪些作业 / 考试\n来
+ 源：https://jwc.gdut.edu.cn/info/1199/4396.htm\nLife-KB：https://sincuy
+ ang.github.io/life-kb/block/time.calendar.semester-1/
+CATEGORIES:其他
+URL:https://sincuyang.github.io/life-kb/block/time.calendar.semester-1/
+PRIORITY:5
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2026-2027 第一学期（2026 秋）
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.calendar.semester-2@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270301
+DTEND;VALUE=DATE:20270710
+SUMMARY:2026-2027 第二学期（2027 春）
+DESCRIPTION:下一步：寒假前确认下学期课表与选课\n来源：h
+ ttps://jwc.gdut.edu.cn/info/1199/4396.htm\nLife-KB：https://sincuyang.git
+ hub.io/life-kb/block/time.calendar.semester-2/
+CATEGORIES:其他
+URL:https://sincuyang.github.io/life-kb/block/time.calendar.semester-2/
+PRIORITY:5
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2026-2027 第二学期（2027 春）
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.calendar.registration--phase-0@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20260828
+DTEND;VALUE=DATE:20260829
+SUMMARY:报到注册 / 正式上课 · 第一学期本科注册
+DESCRIPTION:时间：2026-08-28\n下一步：开学前一周回校 / 订票
+ \n来源：https://jwc.gdut.edu.cn/info/1199/4396.htm\nLife-KB：https://s
+ incuyang.github.io/life-kb/block/time.calendar.registration/
+CATEGORIES:其他
+URL:https://sincuyang.github.io/life-kb/block/time.calendar.registration/
+PRIORITY:1
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:报到注册 / 正式上课 · 第一学期本科注册
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:报到注册 / 正式上课 · 第一学期本科注册
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.calendar.registration--phase-1@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20260831
+DTEND;VALUE=DATE:20260901
+SUMMARY:报到注册 / 正式上课 · 第一学期正式上课
+DESCRIPTION:时间：2026-08-31\n下一步：开学前一周回校 / 订票
+ \n来源：https://jwc.gdut.edu.cn/info/1199/4396.htm\nLife-KB：https://s
+ incuyang.github.io/life-kb/block/time.calendar.registration/
+CATEGORIES:其他
+URL:https://sincuyang.github.io/life-kb/block/time.calendar.registration/
+PRIORITY:1
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:报到注册 / 正式上课 · 第一学期正式上课
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:报到注册 / 正式上课 · 第一学期正式上课
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.calendar.registration--phase-2@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270226
+DTEND;VALUE=DATE:20270228
+SUMMARY:报到注册 / 正式上课 · 第二学期本科注册
+DESCRIPTION:时间：2027-02-26–27\n下一步：开学前一周回校 / 
+ 订票\n来源：https://jwc.gdut.edu.cn/info/1199/4396.htm\nLife-KB：htt
+ ps://sincuyang.github.io/life-kb/block/time.calendar.registration/
+CATEGORIES:其他
+URL:https://sincuyang.github.io/life-kb/block/time.calendar.registration/
+PRIORITY:1
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:报到注册 / 正式上课 · 第二学期本科注册
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:报到注册 / 正式上课 · 第二学期本科注册
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.calendar.registration--phase-3@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270301
+DTEND;VALUE=DATE:20270302
+SUMMARY:报到注册 / 正式上课 · 第二学期正式上课
+DESCRIPTION:时间：2027-03-01\n下一步：开学前一周回校 / 订票
+ \n来源：https://jwc.gdut.edu.cn/info/1199/4396.htm\nLife-KB：https://s
+ incuyang.github.io/life-kb/block/time.calendar.registration/
+CATEGORIES:其他
+URL:https://sincuyang.github.io/life-kb/block/time.calendar.registration/
+PRIORITY:1
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:报到注册 / 正式上课 · 第二学期正式上课
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:报到注册 / 正式上课 · 第二学期正式上课
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.newyear@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270101
+DTEND;VALUE=DATE:20270104
+SUMMARY:元旦
+DESCRIPTION:时间：2027-01-01 – 01-03 · 3 天\n下一步：看学校
+ 调课通知；把调休上班日记进日历\n来源：https://www.gov.cn
+ /gongbao/2026/issue_13106/202611/content_7086651.html\nLife-KB：https://s
+ incuyang.github.io/life-kb/block/time.holiday.newyear/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.newyear/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.spring-festival@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270205
+DTEND;VALUE=DATE:20270214
+SUMMARY:春节
+DESCRIPTION:时间：2027-02-05 – 02-13 · 9 天\n下一步：看学校
+ 调课通知；把调休上班日记进日历\n来源：https://www.gov.cn
+ /gongbao/2026/issue_13106/202611/content_7086651.html\nLife-KB：https://s
+ incuyang.github.io/life-kb/block/time.holiday.spring-festival/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.spring-festival/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.spring-festival--phase-0@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270131
+DTEND;VALUE=DATE:20270201
+SUMMARY:春节 · 调休上班
+DESCRIPTION:下一步：看学校调课通知；把调休上班日记进日
+ 历\n来源：https://www.gov.cn/gongbao/2026/issue_13106/202611/content_7
+ 086651.html\nLife-KB：https://sincuyang.github.io/life-kb/block/time.holi
+ day.spring-festival/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.spring-festival/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.spring-festival--phase-1@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270214
+DTEND;VALUE=DATE:20270215
+SUMMARY:春节 · 调休上班
+DESCRIPTION:下一步：看学校调课通知；把调休上班日记进日
+ 历\n来源：https://www.gov.cn/gongbao/2026/issue_13106/202611/content_7
+ 086651.html\nLife-KB：https://sincuyang.github.io/life-kb/block/time.holi
+ day.spring-festival/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.spring-festival/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.qingming@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270403
+DTEND;VALUE=DATE:20270406
+SUMMARY:清明节
+DESCRIPTION:时间：2027-04-03 – 04-05 · 3 天\n下一步：看学校
+ 调课通知；把调休上班日记进日历\n来源：https://www.gov.cn
+ /gongbao/2026/issue_13106/202611/content_7086651.html\nLife-KB：https://s
+ incuyang.github.io/life-kb/block/time.holiday.qingming/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.qingming/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.labor-day@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270501
+DTEND;VALUE=DATE:20270506
+SUMMARY:劳动节
+DESCRIPTION:时间：2027-05-01 – 05-05 · 5 天\n下一步：看学校
+ 调课通知；把调休上班日记进日历\n来源：https://www.gov.cn
+ /gongbao/2026/issue_13106/202611/content_7086651.html\nLife-KB：https://s
+ incuyang.github.io/life-kb/block/time.holiday.labor-day/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.labor-day/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.labor-day--phase-0@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270508
+DTEND;VALUE=DATE:20270509
+SUMMARY:劳动节 · 调休上班
+DESCRIPTION:下一步：看学校调课通知；把调休上班日记进日
+ 历\n来源：https://www.gov.cn/gongbao/2026/issue_13106/202611/content_7
+ 086651.html\nLife-KB：https://sincuyang.github.io/life-kb/block/time.holi
+ day.labor-day/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.labor-day/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.dragon-boat@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270609
+DTEND;VALUE=DATE:20270610
+SUMMARY:端午节
+DESCRIPTION:时间：2027-06-09 · 1 天\n下一步：看学校调课通知
+ ；把调休上班日记进日历\n来源：https://www.gov.cn/gongbao/202
+ 6/issue_13106/202611/content_7086651.html\nLife-KB：https://sincuyang.git
+ hub.io/life-kb/block/time.holiday.dragon-boat/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.dragon-boat/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.mid-autumn@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270915
+DTEND;VALUE=DATE:20270916
+SUMMARY:中秋节
+DESCRIPTION:时间：2027-09-15 · 1 天\n下一步：看学校调课通知
+ ；把调休上班日记进日历\n来源：https://www.gov.cn/gongbao/202
+ 6/issue_13106/202611/content_7086651.html\nLife-KB：https://sincuyang.git
+ hub.io/life-kb/block/time.holiday.mid-autumn/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.mid-autumn/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.national-day@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20271001
+DTEND;VALUE=DATE:20271008
+SUMMARY:国庆节
+DESCRIPTION:时间：2027-10-01 – 10-07 · 7 天\n下一步：看学校
+ 调课通知；把调休上班日记进日历\n来源：https://www.gov.cn
+ /gongbao/2026/issue_13106/202611/content_7086651.html\nLife-KB：https://s
+ incuyang.github.io/life-kb/block/time.holiday.national-day/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.national-day/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.national-day--phase-0@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270926
+DTEND;VALUE=DATE:20270927
+SUMMARY:国庆节 · 调休上班
+DESCRIPTION:下一步：看学校调课通知；把调休上班日记进日
+ 历\n来源：https://www.gov.cn/gongbao/2026/issue_13106/202611/content_7
+ 086651.html\nLife-KB：https://sincuyang.github.io/life-kb/block/time.holi
+ day.national-day/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.national-day/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.national-day--phase-1@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20271009
+DTEND;VALUE=DATE:20271010
+SUMMARY:国庆节 · 调休上班
+DESCRIPTION:下一步：看学校调课通知；把调休上班日记进日
+ 历\n来源：https://www.gov.cn/gongbao/2026/issue_13106/202611/content_7
+ 086651.html\nLife-KB：https://sincuyang.github.io/life-kb/block/time.holi
+ day.national-day/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.national-day/
+PRIORITY:9
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.winter-2027@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270116
+DTEND;VALUE=DATE:20270226
+SUMMARY:2027 寒假（41 天）
+DESCRIPTION:下一步：提前 1 个月看返程票与学生票\n来源：h
+ ttps://jwc.gdut.edu.cn/info/1199/4396.htm\nLife-KB：https://sincuyang.git
+ hub.io/life-kb/block/time.holiday.winter-2027/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.winter-2027/
+PRIORITY:5
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027 寒假（41 天）
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.holiday.summer-2027@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270710
+DTEND;VALUE=DATE:20270827
+SUMMARY:2027 暑假（48 天）
+DESCRIPTION:下一步：早定暑假计划：实习 / 备考 / 论文\n来
+ 源：https://jwc.gdut.edu.cn/info/1199/4396.htm\nLife-KB：https://sincuy
+ ang.github.io/life-kb/block/time.holiday.summer-2027/
+CATEGORIES:假期
+URL:https://sincuyang.github.io/life-kb/block/time.holiday.summer-2027/
+PRIORITY:5
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2027 暑假（48 天）
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.exam.kaoyan@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20261219
+DTEND;VALUE=DATE:20261221
+SUMMARY:考研（报名 → 初试 → 复试）
+DESCRIPTION:时间：2027 考研初试 2026-12-19–20\n下一步：确认
+ 目标院校专业代码与考试科目；按招生简章准备\n来源：
+ https://yankao.neea.edu.cn/xhtml1/folder/1509/5428-1.htm + https://yz.chsi
+ .com.cn/\nLife-KB：https://sincuyang.github.io/life-kb/block/time.exam.ka
+ oyan/
+CATEGORIES:考试
+URL:https://sincuyang.github.io/life-kb/block/time.exam.kaoyan/
+PRIORITY:1
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:考研（报名 → 初试 → 复试）
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:考研（报名 → 初试 → 复试）
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.exam.guokao@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20261128
+DTEND;VALUE=DATE:20261130
+SUMMARY:国考（国家公务员考试）
+DESCRIPTION:时间：2027 国考笔试 2026-11-28–29\n下一步：先看
+ 职位表里有没有「计算机类」可报岗位\n来源：https://m.gm
+ w.cn/toutiao/2026-11/23/content_1304588548.htm + http://www.scs.gov.cn/\nL
+ ife-KB：https://sincuyang.github.io/life-kb/block/time.exam.guokao/
+CATEGORIES:考试
+URL:https://sincuyang.github.io/life-kb/block/time.exam.guokao/
+PRIORITY:5
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:国考（国家公务员考试）
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.exam.guangdong@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20261206
+DTEND;VALUE=DATE:20261207
+SUMMARY:广东省考（公务员）
+DESCRIPTION:时间：2027 广东省考笔试 2026-12-06\n下一步：收藏
+ 广东省人事考试网 → 每月看一次公告\n来源：https://finan
+ ce.sina.cn/2026-12-06/detail-inkccyzy7530810.d.html + 广东省人事考
+ 试网\nLife-KB：https://sincuyang.github.io/life-kb/block/time.exam.guan
+ gdong/
+CATEGORIES:考试
+URL:https://sincuyang.github.io/life-kb/block/time.exam.guangdong/
+PRIORITY:5
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:广东省考（公务员）
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.career.autumn-recruit@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20260701
+DTEND;VALUE=DATE:20270101
+SUMMARY:秋招（2027 届）
+DESCRIPTION:时间：2027 届秋招：2026 秋（提前批 7–8 月）\n
+ 下一步：查学校就业网近期宣讲会；更新简历\n来源：学
+ 校就业指导中心 / 企业招聘官网\nLife-KB：https://sincuyang.gi
+ thub.io/life-kb/block/time.career.autumn-recruit/
+CATEGORIES:其他
+URL:https://sincuyang.github.io/life-kb/block/time.career.autumn-recruit/
+PRIORITY:1
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:秋招（2027 届）
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:秋招（2027 届）
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:time.career.spring-recruit@life-kb
+DTSTAMP:20261222T043015Z
+DTSTART;VALUE=DATE:20270201
+DTEND;VALUE=DATE:20270501
+SUMMARY:春招（2027 届）
+DESCRIPTION:时间：2027 春招：2027 年 2–4 月\n下一步：寒假
+ 前把简历和项目讲稿准备好\n来源：学校就业指导中心 / 
+ 企业招聘官网\nLife-KB：https://sincuyang.github.io/life-kb/block/ti
+ me.career.spring-recruit/
+CATEGORIES:其他
+URL:https://sincuyang.github.io/life-kb/block/time.career.spring-recruit/
+PRIORITY:1
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:春招（2027 届）
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:春招（2027 届）
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+END:VCALENDAR

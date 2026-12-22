@@ -17,12 +17,14 @@ updated_at: '2026-12-22'
 source: life-kb-time-seed
 meta:
   kind: milestone
-  certainty: tentative
+  certainty: official
   audience:
   - 广东工业大学 2023级 计算机科学与技术
   verified_at: '2026-12-22'
-  date_text: 2027 考研：2026-09 报名 → 2026-12 下旬初试 → 2027-03/04 复试
-  source: https://yz.chsi.com.cn/（2027 年公告待核对）
+  start: '2026-12-19'
+  end: '2026-12-20'
+  date_text: 2027 考研初试 2026-12-19–20
+  source: https://yankao.neea.edu.cn/xhtml1/folder/1509/5428-1.htm + https://yz.chsi.com.cn/
   remind:
   - 90
   - 30
@@ -44,8 +46,10 @@ meta:
     date_text: 12 月中旬
     precision: month
   - name: 初试
-    date_text: 12 月下旬
-    precision: month
+    start: '2026-12-19'
+    end: '2026-12-20'
+    date_text: 12 月 19–20 日
+    precision: exact
   - name: 出分
     date_text: 次年 2 月下旬
     precision: month
@@ -66,11 +70,11 @@ meta:
 | 正式报名 | 10 月 |
 | 网上确认 | 10 月底–11 月初 |
 | 准考证 | 12 月中旬 |
-| 初试 | 12 月下旬 |
+| 初试 | **2026-12-19 – 20（官方）** |
 | 查分 | 次年 2 月下旬 |
 | 国家线 | 次年 3 月 |
 | 复试 / 调剂 | 次年 3–4 月 |
 | 拟录取 | 4–5 月 |
 
-- 官网：中国研究生招生信息网（yz.chsi.com.cn）
+- 官网：中国研究生招生信息网（yz.chsi.com.cn）；中国教育考试网 yankao.neea.edu.cn
 - 以 2027 年招生简章、报考点公告为准；专业课 / 数学 / 英语代码看目标院校。

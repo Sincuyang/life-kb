@@ -17,21 +17,28 @@ updated_at: '2026-12-22'
 source: life-kb-time-seed
 meta:
   kind: recurring
-  certainty: tentative
+  certainty: official
   audience:
   - 广东工业大学 2023级 计算机科学与技术
   verified_at: '2026-12-22'
   repeat: 每年
-  source: 国务院办公厅节假日安排 + 学校调课通知（待当年发布）
+  source: https://www.gov.cn/gongbao/2026/issue_13106/202611/content_7086651.html
   remind:
   - 14
   - 3
   priority: P2
-  next_action: 每年 12 月 / 6 月看下一年放假通知
-  date_text: 每年 10 月 1 日起
+  next_action: 看学校调课通知；把调休上班日记进日历
+  start: '2027-10-01'
+  end: '2027-10-07'
+  date_text: 2027-10-01 – 10-07 · 7 天
+  precision: exact
+  phases:
+  - name: 调休上班
+    start: '2027-09-26'
+  - name: 调休上班
+    start: '2027-10-09'
 ---
 
-- 公历 10 月 1 日。
-- 2027-10-01 是周五；黄金周安排看通知。
-- 放假天数、调休 / 补班：以国务院办公厅当年通知为准。
-- 学校调课：以广东工业大学教务处 / 学院通知为准。
+- 2027 年：10 月 1 日（周五）– 10 月 7 日（周四）放假调休，共 7 天。
+- 调休上班：9 月 26 日（周日）、10 月 9 日（周六）。
+- 来源：国办发明电〔2026〕10 号。

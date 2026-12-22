@@ -1,21 +1,40 @@
 ---
 import { loadBlocks, groupBlocks } from '../../scripts/kb-lib.mjs';
+import { makeTimeEvents, makeSemesterTimeline, categoryOfBlock, CATEGORY_LABELS } from '../../scripts/time-events.mjs';
 import '../styles/global.css';
 
 const base = import.meta.env.BASE_URL;
 const blocks = loadBlocks().filter((b) => b.domain_slug === 'time');
+const events = makeTimeEvents(blocks, base);
+const buckets = makeSemesterTimeline(blocks, events, base);
 const grouped = groupBlocks(blocks).filter((g) => g.blocks.length);
-const kindLabel = { anchor: '锚点', term: '学期', period: '区间', timepoint: '时点', recurring: '周期', milestone: '里程碑' };
-const certLabel = { official: '官方', tentative: '待定', estimated: '预估' };
-const dateOf = (s) => String(s || '').slice(0, 10);
-
-const timeline = blocks
-  .filter((b) => b.meta && b.meta.start)
-  .sort((a, b) => dateOf(a.meta.start).localeCompare(dateOf(b.meta.start)));
-
-const fmt = (d) => d.slice(0, 10).replaceAll('-', '.');
-
+const catOf = new Map(blocks.map((b) => [b.id, categoryOfBlock(b)]));
+const catCounts = { all: blocks.length, holiday: 0, exam: 0, thesis: 0 };
+for (const b of blocks) {
+  const c = catOf.get(b.id);
+  if (c in catCounts) catCounts[c]++;
+}
 const weekBlock = blocks.find((b) => b.id === 'time.calendar.week-now');
+
+const COUNTTDOWNS = [
+  { label: '2027 考研初试', id: 'time.exam.kaoyan' },
+  { label: '2027 国考笔试', id: 'time.exam.guokao' },
+  { label: '2027 广东省考笔试', id: 'time.exam.guangdong' },
+  { label: '2027 寒假', id: 'time.holiday.winter-2027' },
+  { label: '2027 春季学期', id: 'time.calendar.semester-2' },
+  { label: '2027 暑假', id: 'time.holiday.summer-2027' },
+];
+const countdowns = COUNTTDOWNS.map((c) => {
+  const b = blocks.find((x) => x.id === c.id);
+  return { ...c, start: b.meta.start, end: b.meta.end || b.meta.start, href: `${base}block/${b.id}/`, priority: b.meta.priority || 'P2' };
+});
+
+const filters = [
+  { key: 'all', label: '全部', count: catCounts.all },
+  { key: 'holiday', label: '假期', count: catCounts.holiday },
+  { key: 'exam', label: '考试', count: catCounts.exam },
+  { key: 'thesis', label: '毕业论文', count: catCounts.thesis },
+];
 ---
 
 <!doctype html>
@@ -25,7 +44,7 @@ const weekBlock = blocks.find((b) => b.id === 'time.calendar.week-now');
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f6f3ec" />
     <title>时间线 · Life-KB</title>
-    <meta name="description" content="Life-KB 时间模块：校历、假期、学业节点、关键考试、升学求职的时间线。" />
+    <meta name="description" content="Life-KB 时间模块：今天 / 未来 7 天 / 未来 30 天、大四时间轴、倒计时、假期 / 考试 / 毕业论文筛选、.ics 导出。" />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
   </head>
   <body>
@@ -45,44 +64,88 @@ const weekBlock = blocks.find((b) => b.id === 'time.calendar.week-now');
         <div class="eyebrow">TIME · 2026-2027 · 大四</div>
         <h1>时间线</h1>
         <p class="lede">广东工业大学 · 2023 级 计算机科学与技术 · {blocks.length} 个时间块</p>
+        <div class="heroactions">
+          <a class="icsbtn" href={`${base}time.ics`} download="life-kb-time.ics">⬇ 一键导出 .ics 到日历</a>
+          <span class="icshint">共 25 个带日期事件 · 含 P0/P1 提醒</span>
+        </div>
       </section>
 
-      {weekBlock && (
-        <div class="nowcard">
-          <span class="nowlabel">现在</span>
-          <div class="nowbody">
-            <b>第 17 教学周</b>
-            <span>2026-12-22 快照 · 距寒假 25 天</span>
-            <a href={`${base}block/${weekBlock.id}/`}>看换算 →</a>
-          </div>
+      <div class="nowcard">
+        <span class="nowlabel">现在</span>
+        <div class="nowbody">
+          <b id="nowMain">第 17 教学周</b>
+          <span id="nowSub">2026-12-22 快照 · 距寒假 25 天</span>
+          {weekBlock && <a href={`${base}block/${weekBlock.id}/`}>看换算 →</a>}
         </div>
-      )}
+      </div>
 
-      <section class="tlsec">
-        <h2 class="tlh2">有明确起止的节点</h2>
-        <div class="timeline">
-          {timeline.map((b) => (
-            <a class="tlitem" href={`${base}block/${b.id}/`}>
-              <div class="tldate">
-                <b>{fmt(dateOf(b.meta.start))}</b>
-                {b.meta.end && <span>→ {fmt(dateOf(b.meta.end))}</span>}
-              </div>
-              <div class="tlbody">
-                <h3>{b.title}</h3>
-                <div class="tlmeta">
-                  <span class="kbadge">{kindLabel[b.meta.kind] || b.meta.kind}</span>
-                  <span class={`cert cert-${b.meta.certainty}`}>{certLabel[b.meta.certainty] || b.meta.certainty}</span>
-                  {b.meta.date_text && <span class="tlnote">{b.meta.date_text}</span>}
-                </div>
-              </div>
+      <section class="tlsec" aria-labelledby="cdh">
+        <div class="sechead-row">
+          <h2 id="cdh" class="tlh2">关键倒计时</h2>
+          <span class="tllegend"><span class="p0tag">P0</span> 红色 = 硬截止 / 最重要</span>
+        </div>
+        <div class="cdgrid" id="countdownGrid">
+          {countdowns.map((c) => (
+            <a class={`cdcard${c.priority === 'P0' ? ' p0' : ''}`} href={c.href} data-start={c.start} data-end={c.end}>
+              <div class="cdhead"><span class="cdlabel">{c.label}</span><span class={`cdprio prio-${c.priority}`}>{c.priority}</span></div>
+              <div class="cdmain"><span class="cdstate">—</span><b class="cdnum">—</b><span class="cdunit">天</span></div>
+              <div class="cddate">{c.start}{c.end !== c.start ? ' → ' + c.end : ''}</div>
             </a>
           ))}
         </div>
-        <p class="tlnote">只列出 meta 带 start 的块；考试报名、每学期事项等没有精确日期的，见下面的目录。</p>
+        <p class="tlnote">按你设备的今天实时计算；已过的日期显示「已过」。</p>
       </section>
 
-      <section class="tlsec">
-        <h2 class="tlh2">全部时间块（{blocks.length}）· 按分类</h2>
+      <section class="tlsec" id="agenda">
+        <div class="sechead-row">
+          <h2 class="tlh2">接下来 · 今天 / 7 天 / 30 天</h2>
+          <span class="agendatoday">今天 <b id="agToday">—</b></span>
+        </div>
+        <div class="windowtabs" id="windowTabs" role="tablist" aria-label="时间窗口">
+          <button type="button" class="wtbtn active" data-window="0">今天</button>
+          <button type="button" class="wtbtn" data-window="7">未来 7 天</button>
+          <button type="button" class="wtbtn" data-window="30">未来 30 天</button>
+          <span class="wtcount" id="agCount"></span>
+        </div>
+        <div class="aglist" id="agendaList"><p class="tlnote">加载中…</p></div>
+        <p class="tlnote">窗口 = 与「今天 → 今天 + N 天」有交集的事件（含进行中）。</p>
+      </section>
+
+      <section class="tlsec" id="semester">
+        <h2 class="tlh2">大四时间轴 · 按学期</h2>
+        <p class="tlnote">按 2026-2027 学年切分；事件按日期落进大四上 / 寒假 / 大四下 / 暑假。</p>
+        <div class="termcols">
+          {buckets.map((b) => (
+            <div class="termcol">
+              <div class="termhead">
+                <div><h3>{b.label}</h3><span>{b.sub}</span></div>
+                <em>{b.items.length}</em>
+              </div>
+              <div class="termrows">
+                {b.items.length === 0 && <p class="tlnote">暂无</p>}
+                {b.items.map((it) => (
+                  <a class={`termrow${it.priority === 'P0' ? ' p0' : ''}`} href={it.href}>
+                    <span class="termdate">{it.dateLabel}</span>
+                    <span class="termtitle">{it.title}</span>
+                    {it.priority === 'P0' && <span class="p0tag">P0</span>}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="tlsec" id="directory">
+        <h2 class="tlh2">全部时间块 · 按分类筛选</h2>
+        <div class="dirfilters" id="dirFilters" role="group" aria-label="时间块筛选">
+          {filters.map((f) => (
+            <button type="button" class={`dirbtn${f.key === 'all' ? ' active' : ''}`} data-filter={f.key}>
+              {f.label} <span>{f.count}</span>
+            </button>
+          ))}
+          <span class="dircount" id="dirCount">显示 {blocks.length} / {blocks.length}</span>
+        </div>
         {grouped.map((g) => (
           <div class="tlgroups">
             {g.sections.map((s) => (
@@ -90,8 +153,9 @@ const weekBlock = blocks.find((b) => b.id === 'time.calendar.week-now');
                 <h3 class="tlgroup-title">{s.name} <small>{s.blocks.length}</small></h3>
                 <div class="tllist">
                   {s.blocks.map((b) => (
-                    <a class="tlrow" href={`${base}block/${b.id}/`}>
+                    <a class={`tlrow${b.meta?.priority === 'P0' ? ' p0' : ''}`} data-cat={catOf.get(b.id)} href={`${base}block/${b.id}/`}>
                       <span class="tlrow-title">{b.title}</span>
+                      {b.meta?.priority === 'P0' && <span class="p0tag">P0</span>}
                       {b.meta?.date_text && <span class="tlrow-date">{b.meta.date_text}</span>}
                     </a>
                   ))}
@@ -103,10 +167,132 @@ const weekBlock = blocks.find((b) => b.id === 'time.calendar.week-now');
       </section>
 
       <p class="sourcefile">数据源：<code>data/time/**/*.md</code> · 校历来源 <a href="https://jwc.gdut.edu.cn/info/1199/4396.htm" target="_blank" rel="noopener">广东工业大学教务处</a></p>
+      <p class="sourcefile">节假日来源：<a href="https://www.gov.cn/gongbao/2026/issue_13106/202611/content_7086651.html" target="_blank" rel="noopener">国务院办公厅 2027 年部分节假日安排</a></p>
     </main>
 
     <footer class="foot">
       <p>Life-KB · 时间是事件 + 时间表达 · 一个事件一个 block</p>
     </footer>
+
+    <script id="time-events-json" type="application/json" set:html={JSON.stringify(events)}></script>
+    <script>
+      const evEl = document.getElementById('time-events-json');
+      const events = JSON.parse(evEl.textContent).map((e) => ({ ...e, startNum: dayNum(e.start), endNum: dayNum(e.end) }));
+      const agendaEvents = events.filter((e) => e.blockId !== 'time.overview.anchor' && e.kind !== 'anchor' && e.id !== 'time.calendar.overview');
+      window.__lifeKbTime = { events, agendaEvents };
+
+      function dayNum(s) {
+        const [y, m, d] = String(s).slice(0, 10).split('-').map(Number);
+        return Math.round(Date.UTC(y, m - 1, d) / 86400000);
+      }
+      function isoOfNum(n) {
+        return new Date(n * 86400000).toISOString().slice(0, 10);
+      }
+      function fmtDot(s) { return s.slice(5).replace('-', '.'); }
+      function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      const now = new Date();
+      const todayNum = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+      const todayIso = isoOfNum(todayNum);
+      document.getElementById('agToday').textContent = todayIso;
+
+      // ---------- now strip ----------
+      const nowMain = document.getElementById('nowMain');
+      const nowSub = document.getElementById('nowSub');
+      const T1S = '2026-08-31', T1E = '2027-01-15', W1S = '2027-01-16', W1E = '2027-02-25';
+      const T2S = '2027-03-01', T2E = '2027-07-09', SUMS = '2027-07-10', SUME = '2027-08-26';
+      if (todayNum >= dayNum(T1S) && todayNum <= dayNum(T1E)) {
+        nowMain.textContent = '第 ' + (Math.floor((todayNum - dayNum(T1S)) / 7) + 1) + ' 教学周';
+        nowSub.textContent = todayIso + ' · 距寒假 ' + (dayNum(W1S) - todayNum) + ' 天';
+      } else if (todayNum >= dayNum(W1S) && todayNum <= dayNum(W1E)) {
+        nowMain.textContent = '寒假中';
+        nowSub.textContent = todayIso + ' · 距开学 ' + (dayNum(T2S) - todayNum) + ' 天';
+      } else if (todayNum >= dayNum(T2S) && todayNum <= dayNum(T2E)) {
+        nowMain.textContent = '第 ' + (Math.floor((todayNum - dayNum(T2S)) / 7) + 1) + ' 教学周';
+        nowSub.textContent = todayIso + ' · 距暑假 ' + (dayNum(SUMS) - todayNum) + ' 天';
+      } else if (todayNum >= dayNum(SUMS) && todayNum <= dayNum(SUME)) {
+        nowMain.textContent = '暑假中';
+        nowSub.textContent = todayIso + ' · 2027 级新学年安排待学校发布';
+      } else {
+        nowMain.textContent = todayIso;
+        nowSub.textContent = '2026-2027 时间线（归档）';
+      }
+
+      // ---------- countdowns ----------
+      document.querySelectorAll('.cdcard').forEach((card) => {
+        const s = dayNum(card.dataset.start), e = dayNum(card.dataset.end);
+        const state = card.querySelector('.cdstate');
+        const num = card.querySelector('.cdnum');
+        if (todayNum < s) { state.textContent = '还有'; num.textContent = s - todayNum; }
+        else if (todayNum === s) { state.textContent = '今天开始'; num.textContent = 0; }
+        else if (todayNum <= e) { state.textContent = '进行中 · 剩'; num.textContent = e - todayNum; }
+        else { state.textContent = '已过'; num.textContent = todayNum - e; }
+      });
+
+      // ---------- agenda windows ----------
+      const agenda = document.getElementById('agendaList');
+      const agCount = document.getElementById('agCount');
+      let activeWin = 0;
+      function renderAgenda(days) {
+        activeWin = days;
+        const upper = todayNum + days;
+        const list = agendaEvents
+          .filter((e) => e.startNum <= upper && e.endNum >= todayNum)
+          .sort((a, b) => a.startNum - b.startNum || a.endNum - b.endNum);
+        agCount.textContent = list.length + ' 条 · ' + fmtDot(todayIso) + ' → ' + fmtDot(isoOfNum(upper));
+        if (!list.length) {
+          agenda.innerHTML = '<div class="agempty">这个窗口里没有已排期的事件。看看「未来 30 天」或下面的时间轴。</div>';
+          return;
+        }
+        agenda.innerHTML = list.map((e) => {
+          let st;
+          if (e.startNum > todayNum) st = '还有 ' + (e.startNum - todayNum) + ' 天';
+          else if (e.startNum === todayNum) st = '今天开始';
+          else st = '进行中 · 剩 ' + (e.endNum - todayNum) + ' 天';
+          const cls = e.priority === 'P0' ? ' p0' : '';
+          const date = e.start === e.end ? fmtDot(e.start) : fmtDot(e.start) + ' → ' + fmtDot(e.end);
+          return '<a class="agitem' + cls + '" href="' + esc(e.href) + '">' +
+            '<div class="agdate"><b>' + esc(date) + '</b><span>' + esc(st) + '</span></div>' +
+            '<div class="agbody"><div class="agtop"><h3>' + esc(e.title) + '</h3>' +
+            '<span class="cat cat-' + esc(e.category) + '">' + esc(e.categoryLabel) + '</span>' +
+            (e.priority === 'P0' ? '<span class="p0tag">P0</span>' : '') + '</div>' +
+            '<div class="agmeta">' + (e.date_text ? esc(e.date_text) + ' · ' : '') + '确定性：' + esc(e.certainty) + '</div>' +
+            (e.next_action ? '<p class="agnext">下一步：' + esc(e.next_action) + '</p>' : '') +
+            '</div></a>';
+        }).join('');
+      }
+      document.querySelectorAll('.wtbtn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.wtbtn').forEach((b) => b.classList.toggle('active', b === btn));
+          renderAgenda(Number(btn.dataset.window));
+        });
+      });
+      renderAgenda(0);
+
+      // ---------- directory filter ----------
+      let curCat = 'all';
+      const dirRows = Array.from(document.querySelectorAll('.tlrow'));
+      const dirCount = document.getElementById('dirCount');
+      function applyDir() {
+        let n = 0;
+        dirRows.forEach((r) => {
+          const ok = curCat === 'all' || r.dataset.cat === curCat;
+          r.hidden = !ok;
+          if (ok) n++;
+        });
+        document.querySelectorAll('.tlgroup').forEach((g) => { g.hidden = !g.querySelector('.tlrow:not([hidden])'); });
+        dirCount.textContent = '显示 ' + n + ' / ' + dirRows.length;
+      }
+      document.querySelectorAll('.dirbtn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          curCat = btn.dataset.filter;
+          document.querySelectorAll('.dirbtn').forEach((b) => b.classList.toggle('active', b === btn));
+          applyDir();
+        });
+      });
+      applyDir();
+    </script>
   </body>
 </html>
