@@ -7,6 +7,18 @@
 
 **现在的内容**：**469 个 block**。摄影 72 · 时间 63 · 运动 15 · 健身 20 · 护肤 21 · 每日安排 19 · 团建聚会 16 · 美食探店 18 · 过年 18 · 考试周 17 · 朋友圈动态 18 · 微信聊天 21 · 购物 17 · 学习 25 · 社交 29 · 旅行 29 · 吃喝 26 · 玩乐 25；生活待填。已把「吃喝玩乐」拆成 `food`（吃喝）与 `play`（玩乐）两个 domain。
 
+## Life-KB 2.0 · 个人知识库 + 个人管理 Dashboard
+
+- **2.0 首页**：https://sincuyang.github.io/life-kb/dashboard/
+- **旧知识库首页**：https://sincuyang.github.io/life-kb/ （原 469 卡、搜索、domain 筛选保持不变）
+- **新增模块**：重要事项 + 提醒、个人时间线 Timeline、学业管理、求职管理、数据统计、JSON 备份/恢复、设置
+- **个人数据存储**：只存当前浏览器 `localStorage` 的 `life-kb:v2:db`（`schemaVersion: 2`）；不写入 `data/`，**不要提交含个人数据的备份 JSON 到公开仓库**。数据不跨设备同步。
+- **路由**：`/dashboard/` · `/tasks/` · `/timeline/` · `/me/` · `/me/academics/` · `/me/jobs/` · `/me/stats/` · `/me/backup/` · `/me/settings/`
+- **注意**：旧 `/time/` 是只读的时间知识页（校历 / 倒计时 / ICS）；2.0 的**个人时间线**是 `/timeline/`，两者独立。
+- **提醒**：只在 Life-KB 2.0 页面打开时检查（每 30 秒 + 数据变更）；可在「设置」请求浏览器 Notification 权限。纯静态站没有后台服务，页面关闭后无法保证提醒。未来可接 Telegram / 邮件。
+- **2.0 源码入口**：`src/layouts/AppShell.astro`（壳）、`src/pages/dashboard.astro`、`src/pages/tasks/index.astro`、`src/pages/timeline/index.astro`、`src/pages/me/*.astro`、`src/scripts/v2/store.mjs`（数据层/校验/迁移/导入导出）、`src/scripts/v2/reminders.mjs`、`src/styles/v2.css`（全部 `v2-` 前缀，不改旧 `global.css`）。
+- 数据模型：`tasks`（待办/提醒/完成时间）、`timeline`（事件/关联事项）、`courses` + `settings.graduationRequiredCredits`（学业/毕业学分）、`jobs`（投递/笔试/面试/经验）、`settings`（提醒开关等）。「已逾期」由截止时间实时派生，不作为存储状态。
+
 ---
 
 ## 1. 一个 block = 一个 Markdown 文件
@@ -70,7 +82,14 @@ life-kb/
 │  ├─ pages/index.astro       首页：domain 筛选 + 搜索 + block 卡片
 │  ├─ pages/time.astro        时间线页：有起止日期的节点 + 全部时间块目录
 │  ├─ pages/block/[id].astro  每个 block 的静态详情页
-│  └─ styles/global.css
+│  ├─ pages/dashboard.astro   2.0 Dashboard（/dashboard/）
+│  ├─ pages/tasks/index.astro 重要事项（/tasks/）
+│  ├─ pages/timeline/index.astro 个人时间线（/timeline/）
+│  ├─ pages/me/*.astro        我的 / 学业 / 求职 / 统计 / 备份 / 设置
+│  ├─ layouts/AppShell.astro  2.0 公共壳 + 底部五栏导航
+│  ├─ scripts/v2/store.mjs    本地数据层（schemaVersion 2 / 校验 / 导出导入）
+│  ├─ scripts/v2/reminders.mjs 页面内提醒 + Notification
+│  └─ styles/global.css       1.x 样式；styles/v2.css 为 2.0 专用
 ├─ public/full-overview.txt   纯文字导出（彩蛋/附件）
 ├─ exports/full-overview.txt  同上（本地导出）
 ├─ docs/                      GitHub Pages 发布目录（dist 的副本）
@@ -141,9 +160,9 @@ node scripts/kb.mjs taxonomy                     # 列出 domain / section
 npm install
 node scripts/kb.mjs validate
 node scripts/kb.mjs export --out public/full-overview.txt
-npm run build                  # dist/：首页 + 时间线 + 469 个详情页
-# 发布：把 dist 复制到 docs/ 后 push（GitHub Pages 从 docs/ 发布）
-Copy-Item dist docs -Recurse -Force
+npm run build                  # dist/：480 页（旧 471 页 + 9 个 2.0 页面）
+# 发布：把 dist 内容同步到 docs/ 后 push（GitHub Pages 从 docs/ 发布）
+robocopy dist docs /MIR
 git add -A; git commit -m "..."; git push
 ```
 
@@ -158,3 +177,4 @@ git add -A; git commit -m "..."; git push
 - Phase 3 需要手机上直接增删改时：加 PocketBase（SQLite + 自带 Admin 后台 + REST），
   把 `.md` 用脚本导进去，Astro 改为读 API
 - Phase 4 App：PWA → Capacitor 包 APK（复用这个站点，不重写 UI）
+- **Life-KB 2.0 ✅**：新增 `/dashboard/` 与 `/tasks/` `/timeline/` `/me/*`；旧知识库、`/time/`、block 详情保持不动。

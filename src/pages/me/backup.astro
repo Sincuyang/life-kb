@@ -1,0 +1,101 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+
+<AppShell active="me" pageTitle="数据备份与恢复">
+  <a class="v2-backlink" href="../">← 返回我的</a>
+  <div class="v2-pagehead">
+    <div>
+      <div class="v2-eyebrow">BACKUP &amp; RESTORE</div>
+      <h1>数据备份与恢复</h1>
+      <p>一个 JSON 文件 = 待办 + 时间线 + 课程 + 求职 + 设置（schemaVersion 2）</p>
+    </div>
+  </div>
+
+  <section class="v2-card">
+    <div class="v2-cardhead"><h2>当前本地数据</h2></div>
+    <div class="v2-minigrid v2-minigrid-4">
+      <div class="v2-mini"><b id="bkTasks">—</b><span>待办事项</span></div>
+      <div class="v2-mini"><b id="bkTimeline">—</b><span>时间线事件</span></div>
+      <div class="v2-mini"><b id="bkCourses">—</b><span>课程</span></div>
+      <div class="v2-mini"><b id="bkJobs">—</b><span>招聘记录</span></div>
+    </div>
+    <p class="v2-muted" id="bkMeta"></p>
+    <div class="v2-btnrow v2-mt8">
+      <button type="button" class="v2-btn primary" id="bkExport">⬇ 导出完整 JSON 备份</button>
+      <label class="v2-btn" for="bkFile">📁 选择 JSON 文件导入</label>
+      <input type="file" id="bkFile" accept=".json,application/json" hidden />
+    </div>
+  </section>
+
+  <div class="v2-notice">⚠️ 数据只保存在<b>当前浏览器</b>的 localStorage 中，不会自动跨手机 / 电脑同步；清除浏览器站点数据会丢失。请定期导出 JSON 备份。导入会用备份内容<b>覆盖</b>当前 2.0 本地数据（不影响 469 个知识块）。</div>
+
+  <section class="v2-card">
+    <div class="v2-cardhead"><h2>粘贴 JSON 导入</h2></div>
+    <label class="v2-field"><span>备份 JSON 文本</span><textarea class="v2-textarea" id="bkPaste" rows="5" placeholder="也可以把导出的 JSON 粘贴到这里…"></textarea></label>
+    <button type="button" class="v2-btn" id="bkImportPaste">导入这份文本</button>
+    <p class="v2-muted">支持本应用导出的 `app: life-kb` 备份包，也支持直接粘贴 DB 对象；会先校验 schemaVersion。</p>
+  </section>
+
+  <section class="v2-card">
+    <div class="v2-cardhead"><h2>数据格式 / 迁移</h2></div>
+    <p class="v2-muted">当前 schemaVersion：<b>2</b>。localStorage key：<code>life-kb:v2:db</code>。导入时会检查版本：旧版本自动补默认字段；比当前新的版本会拒绝导入。原知识库 469 个 block 来自构建时的 `data/**/*.md`，不在本地数据中，不会被导入覆盖。</p>
+  </section>
+</AppShell>
+
+<script>
+  import { loadDb, saveDb, exportBackup, parseBackup, emptyDb, fmtDateTime } from '../../scripts/v2/store.mjs';
+  import { toast } from '../../scripts/v2/ui.mjs';
+
+  const $ = (id) => document.getElementById(id);
+
+  function summary(db = loadDb()) {
+    $('bkTasks').textContent = (db.tasks || []).length;
+    $('bkTimeline').textContent = (db.timeline || []).length;
+    $('bkCourses').textContent = (db.courses || []).length;
+    $('bkJobs').textContent = (db.jobs || []).length;
+    const raw = localStorage.getItem('life-kb:v2:db') || '';
+    $('bkMeta').textContent = `schemaVersion ${db.schemaVersion || '—'} · 本地约 ${(new Blob([raw]).size / 1024).toFixed(1)} KB · 更新时间 ${fmtDateTime(db.updatedAt) || '尚未保存'}`;
+  }
+
+  function exportNow() {
+    const db = loadDb();
+    const text = exportBackup(db);
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+    const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'life-kb-2.0-full-backup-' + stamp + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('已导出完整备份', { type: 'success' });
+  }
+
+  function applyImport(text) {
+    let incoming;
+    try { incoming = parseBackup(text); }
+    catch (err) { toast('导入失败：' + (err.message || 'JSON 无效或版本不兼容'), { type: 'warn', timeout: 6000 }); return; }
+    const msg = `将用这份备份覆盖当前 2.0 本地数据：\n\n待办 ${incoming.tasks.length} 条\n时间线 ${incoming.timeline.length} 个\n课程 ${incoming.courses.length} 门\n招聘 ${incoming.jobs.length} 条\n\n当前数据会被覆盖，确定继续吗？`;
+    if (!confirm(msg)) return;
+    saveDb(incoming);
+    summary();
+    toast('导入成功：已恢复备份数据', { type: 'success' });
+  }
+
+  $('bkExport').addEventListener('click', exportNow);
+  $('bkFile').addEventListener('change', async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    try { applyImport(await file.text()); } catch (err) { toast('读取文件失败', { type: 'warn' }); }
+    ev.target.value = '';
+  });
+  $('bkImportPaste').addEventListener('click', () => {
+    const text = $('bkPaste').value.trim();
+    if (!text) { toast('请先粘贴 JSON 文本', { type: 'warn' }); return; }
+    applyImport(text);
+    if (loadDb().tasks.length >= 0) $('bkPaste').value = '';
+  });
+
+  summary();
+  window.addEventListener('storage', (e) => { if (e.key === 'life-kb:v2:db') summary(); });
+</script>

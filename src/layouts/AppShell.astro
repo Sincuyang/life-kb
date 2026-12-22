@@ -1,0 +1,71 @@
+---
+import '../styles/v2.css';
+
+const { active = 'home', pageTitle = 'Life-KB 2.0' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const nav = [
+  { key: 'home', label: '首页', href: `${base}dashboard/`, icon: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>' },
+  { key: 'knowledge', label: '知识库', href: `${base}`, icon: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16"/><path d="M8 7h8"/>' },
+  { key: 'timeline', label: '时间线', href: `${base}timeline/`, icon: '<path d="M5 4v16"/><circle cx="5" cy="8" r="1.5"/><circle cx="5" cy="14" r="1.5"/><path d="M9 8h10M9 14h7"/>' },
+  { key: 'tasks', label: '待办', href: `${base}tasks/`, icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/>' },
+  { key: 'me', label: '我的', href: `${base}me/`, icon: '<circle cx="12" cy="8" r="3.2"/><path d="M5 21c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>' },
+];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f3ec" />
+    <title>{pageTitle} · Life-KB 2.0</title>
+    <meta name="description" content="Life-KB 2.0 · 个人知识库 + 个人管理 Dashboard" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+  </head>
+  <body class="v2-body" data-base={base}>
+    <a class="v2-skip" href="#v2-main">跳到主内容</a>
+
+    <header class="v2-top">
+      <div class="v2-top-inner">
+        <div class="v2-brand-wrap">
+          <a class="v2-brand" href={`${base}dashboard/`}>Life<span class="dot">·</span>KB <em>2.0</em></a>
+          <span class="v2-dateline"><span data-v2-date>—</span><span class="sep">·</span><span data-v2-weekday>—</span></span>
+        </div>
+        <form class="v2-search" action={base} method="get" role="search">
+          <span class="v2-search-ico" aria-hidden="true">⌕</span>
+          <input name="q" type="search" placeholder="搜索知识块…" aria-label="搜索知识块" autocomplete="off" />
+        </form>
+      </div>
+    </header>
+
+    <main id="v2-main" class="v2-main">
+      <slot />
+    </main>
+
+    <nav class="v2-nav" aria-label="主导航">
+      {nav.map((n) => (
+        <a class:list={['v2-navitem', { 'is-active': n.key === active }]} href={n.href} aria-current={n.key === active ? 'page' : undefined}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" set:html={n.icon} />
+          <span>{n.label}</span>
+        </a>
+      ))}
+    </nav>
+
+    <div id="v2-toasts" class="v2-toasts" aria-live="polite"></div>
+
+    <script>
+      import { startReminderLoop } from '../scripts/v2/reminders.mjs';
+
+      function paintDate() {
+        const d = new Date();
+        const date = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+        const wd = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'][d.getDay()];
+        document.querySelectorAll('[data-v2-date]').forEach((el) => { el.textContent = date; });
+        document.querySelectorAll('[data-v2-weekday]').forEach((el) => { el.textContent = wd; });
+      }
+      paintDate();
+      window.setInterval(paintDate, 60000);
+      startReminderLoop();
+    </script>
+  </body>
+</html>

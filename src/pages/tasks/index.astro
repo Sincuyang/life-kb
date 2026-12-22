@@ -1,0 +1,317 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES } from '../../scripts/v2/store.mjs';
+---
+
+<AppShell active="tasks" pageTitle="重要事项">
+  <div class="v2-pagehead">
+    <div>
+      <div class="v2-eyebrow">TASKS &amp; REMINDERS</div>
+      <h1>重要事项</h1>
+      <p>本地存储 · 逾期自动计算 · 页面打开时提醒（关闭后提醒不可靠）</p>
+    </div>
+    <button type="button" class="v2-btn primary" id="btnTaskNew">＋ 新事项</button>
+  </div>
+
+  <section class="v2-stats v2-stats-4" aria-label="事项统计">
+    <div class="v2-stat"><span class="v2-stat-label">全部事项</span><span class="v2-stat-num" id="taskStatTotal">—</span><span class="v2-stat-sub">含已完成</span></div>
+    <div class="v2-stat"><span class="v2-stat-label">今日待办</span><span class="v2-stat-num" id="taskStatToday">—</span><span class="v2-stat-sub">今天截止</span></div>
+    <div class="v2-stat is-warn"><span class="v2-stat-label">已逾期</span><span class="v2-stat-num" id="taskStatOverdue">—</span><span class="v2-stat-sub">尚未完成</span></div>
+    <div class="v2-stat"><span class="v2-stat-label">已完成</span><span class="v2-stat-num" id="taskStatDone">—</span><span class="v2-stat-sub">累计</span></div>
+  </section>
+
+  <div class="v2-toolbar" role="search">
+    <input class="v2-input" id="taskSearch" type="search" placeholder="搜索名称 / 描述 / 备注…" aria-label="搜索事项" autocomplete="off" />
+    <select class="v2-select" id="taskCategoryFilter" aria-label="按分类筛选">
+      <option value="">全部分类</option>
+      {TASK_CATEGORIES.map((c) => <option value={c}>{c}</option>)}
+    </select>
+    <select class="v2-select" id="taskStatusFilter" aria-label="按状态筛选">
+      <option value="">全部状态</option>
+      <option value="待办">待办</option>
+      <option value="进行中">进行中</option>
+      <option value="已完成">已完成</option>
+      <option value="已取消">已取消</option>
+      <option value="已逾期">已逾期</option>
+    </select>
+    <select class="v2-select" id="taskSort" aria-label="排序">
+      <option value="dueAsc">截止日期：近 → 远</option>
+      <option value="dueDesc">截止日期：远 → 近</option>
+      <option value="priority">优先级</option>
+      <option value="created">最近创建</option>
+    </select>
+    <span class="v2-count" id="taskCount"></span>
+  </div>
+
+  <div id="taskList" class="v2-list"></div>
+  <p class="v2-muted v2-mt8">提醒在打开 Life-KB 2.0 页面时检查（每 30 秒 + 数据变更时）。需要系统通知请到 <a href="../me/settings/">设置</a> 授权；页面关闭后无法保证提醒。</p>
+
+  <dialog class="v2-dialog" id="taskDialog">
+    <div class="v2-dialog-inner">
+      <div class="v2-dialog-head">
+        <h2 id="taskDialogTitle">新事项</h2>
+        <button type="button" class="v2-x" id="taskCloseX" aria-label="关闭">×</button>
+      </div>
+      <form id="taskForm">
+        <div class="v2-dialog-body">
+          <input type="hidden" id="taskId" />
+          <label class="v2-field"><span>事项名称 *</span><input class="v2-input" id="taskTitle" required maxlength="200" placeholder="例：提交毕业设计开题报告" /></label>
+          <label class="v2-field"><span>详细描述</span><textarea class="v2-textarea" id="taskDesc" rows="2" placeholder="要做什么、做到什么程度"></textarea></label>
+          <div class="v2-formgrid">
+            <label class="v2-field"><span>开始日期</span><input class="v2-input" id="taskStart" type="date" /></label>
+            <label class="v2-field"><span>截止日期</span><input class="v2-input" id="taskDue" type="date" /></label>
+            <label class="v2-field"><span>具体时间</span><input class="v2-input" id="taskDueTime" type="time" /></label>
+            <label class="v2-field"><span>分类</span><select class="v2-select" id="taskCategory">
+              {TASK_CATEGORIES.map((c) => <option value={c}>{c}</option>)}
+            </select></label>
+            <label class="v2-field"><span>优先级</span><select class="v2-select" id="taskPriority">
+              {TASK_PRIORITIES.map((p) => <option value={p}>{p}</option>)}
+            </select></label>
+            <label class="v2-field"><span>状态</span><select class="v2-select" id="taskStatus">
+              {TASK_STATUSES.map((s) => <option value={s}>{s}</option>)}
+            </select></label>
+            <label class="v2-field"><span>提醒时间</span><input class="v2-input" id="taskReminder" type="datetime-local" /><small>仅在 2.0 页面打开时可靠；关闭页面后不会后台推送</small></label>
+          </div>
+          <label class="v2-field"><span>备注</span><textarea class="v2-textarea" id="taskNotes" rows="2" placeholder="补充信息 / 链接 / 提醒内容"></textarea></label>
+          <p class="v2-muted" id="taskFormError" role="alert"></p>
+        </div>
+        <div class="v2-dialog-foot">
+          <button type="button" class="v2-btn danger v2-del" id="taskDelete" hidden>删除</button>
+          <button type="button" class="v2-btn" id="taskCancel">取消</button>
+          <button type="submit" class="v2-btn primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</AppShell>
+
+<script>
+  import {
+    loadDb, saveDb, uid, nowIso, ensureCompletedAt, isTaskActive, displayTaskStatus, taskTimeLabel, localDateStr,
+    fmtDateTime, TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES, PRIORITY_ORDER, esc,
+  } from '../../scripts/v2/store.mjs';
+  import { toast, openDialog, closeDialog } from '../../scripts/v2/ui.mjs';
+
+  const $ = (id) => document.getElementById(id);
+  const dialog = $('taskDialog');
+  const form = $('taskForm');
+  const state = { q: '', category: '', status: '', sort: 'dueAsc' };
+  const fields = ['Title', 'Desc', 'Start', 'Due', 'DueTime', 'Category', 'Priority', 'Status', 'Reminder', 'Notes'];
+  const fieldId = (name) => 'task' + name;
+
+  function badge(text, cls = '') { return `<span class="v2-badge ${cls}">${esc(text)}</span>`; }
+  function priorityClass(p) { return p === '紧急' ? 'v2-badge-red' : p === '重要' ? 'v2-badge-amber' : 'v2-badge-gray'; }
+  function statusClass(s) { return s === '已逾期' ? 'v2-badge-solid' : s === '已完成' ? 'v2-badge-green' : s === '进行中' ? 'v2-badge-blue' : 'v2-badge-gray'; }
+
+  function stats(db) {
+    const tasks = db.tasks;
+    $('taskStatTotal').textContent = tasks.length;
+    $('taskStatToday').textContent = tasks.filter((t) => t.dueDate === localDateStr() && isTaskActive(t) && displayTaskStatus(t) !== '已逾期').length;
+    $('taskStatOverdue').textContent = tasks.filter((t) => displayTaskStatus(t) === '已逾期').length;
+    $('taskStatDone').textContent = tasks.filter((t) => t.status === '已完成').length;
+  }
+
+  function sortTasks(list) {
+    const byDue = (t) => t.dueDate ? t.dueDate + 'T' + (t.dueTime || '23:59') : '9999-99-99T23:59';
+    const arr = [...list];
+    if (state.sort === 'priority') arr.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 9) - (PRIORITY_ORDER[b.priority] ?? 9) || byDue(a).localeCompare(byDue(b)));
+    else if (state.sort === 'created') arr.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    else arr.sort((a, b) => byDue(a).localeCompare(byDue(b)));
+    if (state.sort === 'dueDesc') arr.reverse();
+    return arr;
+  }
+
+  function filtered(db) {
+    const q = state.q.toLowerCase();
+    return sortTasks(db.tasks.filter((t) => {
+      if (state.category && t.category !== state.category) return false;
+      if (state.status && displayTaskStatus(t) !== state.status) return false;
+      if (!q) return true;
+      return [t.title, t.desc, t.notes, t.category, t.priority, t.status].join(' ').toLowerCase().includes(q);
+    }));
+  }
+
+  function renderList(db) {
+    const host = $('taskList');
+    const list = filtered(db);
+    $('taskCount').textContent = '显示 ' + list.length + ' / ' + db.tasks.length + ' 条';
+    if (!list.length) {
+      host.innerHTML = '<div class="v2-empty">没有匹配的事项。<br />可以换一个筛选条件，或点右上角「＋ 新事项」。</div>';
+      return;
+    }
+    host.innerHTML = list.map((t) => {
+      const st = displayTaskStatus(t);
+      const dd = t.dueDate ? ('截止 ' + fmtDateOnly(t.dueDate) + (t.dueTime ? ' ' + t.dueTime : '')) : '无截止日期';
+      return '<article class="v2-item' + (st === '已逾期' ? ' is-overdue' : '') + (t.status === '已完成' ? ' is-done' : '') + '" data-id="' + esc(t.id) + '">' +
+        '<div class="v2-item-top"><div><h3 class="v2-item-title">' + esc(t.title) + '</h3>' +
+        '<div class="v2-item-meta">' + badge(st, statusClass(st)) + badge(t.priority, priorityClass(t.priority)) + badge(t.category) + '<span>' + esc(taskTimeLabel(t)) + '</span></div></div></div>' +
+        '<div class="v2-item-meta"><span>🗓 ' + esc(dd) + '</span>' + (t.reminder ? '<span>⏰ ' + esc(fmtDateTime(t.reminder)) + '</span>' : '') + (t.startDate ? '<span>开始 ' + esc(fmtDateOnly(t.startDate)) + '</span>' : '') + '</div>' +
+        (t.desc ? '<p class="v2-item-desc">' + esc(t.desc) + '</p>' : '') +
+        (t.notes ? '<p class="v2-item-desc v2-muted">备注：' + esc(t.notes) + '</p>' : '') +
+        '<div class="v2-item-actions">' +
+        (isTaskActive(t) ? '<button type="button" class="v2-btn sm" data-action="done">✓ 完成</button>' : (t.status === '已完成' ? '<button type="button" class="v2-btn sm" data-action="undo">↺ 恢复为待办</button>' : '')) +
+        '<button type="button" class="v2-btn sm" data-action="edit">详情 / 编辑</button>' +
+        '<button type="button" class="v2-btn sm danger" data-action="delete">删除</button>' +
+        '</div></article>';
+    }).join('');
+  }
+
+  function fmtDateOnly(d) {
+    if (!d) return '';
+    const p = String(d).split('-');
+    return p.length === 3 ? Number(p[1]) + '月' + Number(p[2]) + '日' : d;
+  }
+
+  function renderAll() {
+    const db = loadDb();
+    stats(db);
+    renderList(db);
+  }
+
+  function clearForm() {
+    form.reset();
+    $('taskId').value = '';
+    $('taskCategory').value = '学业';
+    $('taskPriority').value = '普通';
+    $('taskStatus').value = '待办';
+    $('taskFormError').textContent = '';
+    $('taskDelete').hidden = true;
+    $('taskDialogTitle').textContent = '新事项';
+  }
+
+  function openNew() {
+    clearForm();
+    openDialog(dialog);
+    $('taskTitle').focus();
+  }
+
+  function openTask(id) {
+    const db = loadDb();
+    const t = db.tasks.find((x) => x.id === id);
+    if (!t) return;
+    clearForm();
+    $('taskId').value = t.id;
+    $('taskTitle').value = t.title || '';
+    $('taskDesc').value = t.desc || '';
+    $('taskStart').value = t.startDate || '';
+    $('taskDue').value = t.dueDate || '';
+    $('taskDueTime').value = t.dueTime || '';
+    $('taskCategory').value = t.category || '其他';
+    $('taskPriority').value = t.priority || '普通';
+    $('taskStatus').value = t.status || '待办';
+    $('taskReminder').value = t.reminder || '';
+    $('taskNotes').value = t.notes || '';
+    $('taskDelete').hidden = false;
+    $('taskDialogTitle').textContent = '事项详情';
+    openDialog(dialog);
+  }
+
+  function taskFromForm() {
+    return {
+      title: $('taskTitle').value.trim(),
+      desc: $('taskDesc').value.trim(),
+      startDate: $('taskStart').value,
+      dueDate: $('taskDue').value,
+      dueTime: $('taskDueTime').value,
+      category: $('taskCategory').value || '其他',
+      priority: $('taskPriority').value || '普通',
+      status: $('taskStatus').value || '待办',
+      reminder: $('taskReminder').value,
+      notes: $('taskNotes').value.trim(),
+    };
+  }
+
+  $('btnTaskNew').addEventListener('click', openNew);
+  $('taskCloseX').addEventListener('click', () => closeDialog(dialog));
+  $('taskCancel').addEventListener('click', () => closeDialog(dialog));
+  $('taskDelete').addEventListener('click', () => {
+    const id = $('taskId').value;
+    if (!id) return;
+    if (!confirm('确定删除这个事项吗？此操作不可撤销（可用备份恢复）。')) return;
+    const db = loadDb();
+    db.tasks = db.tasks.filter((t) => t.id !== id);
+    saveDb(db);
+    closeDialog(dialog);
+    renderAll();
+    toast('已删除事项', { type: 'success' });
+  });
+
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const data = taskFromForm();
+    if (!data.title) { $('taskFormError').textContent = '请填写事项名称。'; $('taskTitle').focus(); return; }
+    if (data.startDate && data.dueDate && data.startDate > data.dueDate) { $('taskFormError').textContent = '截止日期不能早于开始日期。'; return; }
+    const db = loadDb();
+    const now = nowIso();
+    const id = $('taskId').value;
+    if (id) {
+      const t = db.tasks.find((x) => x.id === id);
+      if (t) {
+        Object.assign(t, data, { updatedAt: now });
+        ensureCompletedAt(t);
+      }
+    } else {
+      const t = { id: uid('task'), ...data, createdAt: now, updatedAt: now, completedAt: '' };
+      ensureCompletedAt(t);
+      db.tasks.unshift(t);
+    }
+    saveDb(db);
+    closeDialog(dialog);
+    renderAll();
+    toast('已保存：' + data.title, { type: 'success' });
+  });
+
+  $('taskList').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button[data-action]');
+    if (!btn) return;
+    const card = btn.closest('[data-id]');
+    if (!card) return;
+    const id = card.dataset.id;
+    const db = loadDb();
+    const t = db.tasks.find((x) => x.id === id);
+    if (!t) return;
+    const action = btn.dataset.action;
+    if (action === 'edit') { openTask(id); return; }
+    if (action === 'done') {
+      t.status = '已完成';
+      t.completedAt = nowIso();
+      t.updatedAt = nowIso();
+      saveDb(db); renderAll(); toast('已完成：' + t.title, { type: 'success' }); return;
+    }
+    if (action === 'undo') {
+      t.status = '待办'; t.completedAt = ''; t.updatedAt = nowIso();
+      saveDb(db); renderAll(); toast('已恢复为待办'); return;
+    }
+    if (action === 'delete') {
+      if (!confirm('确定删除「' + t.title + '」吗？此操作不可撤销（可用备份恢复）。')) return;
+      db.tasks = db.tasks.filter((x) => x.id !== id);
+      saveDb(db); renderAll(); toast('已删除事项', { type: 'success' });
+    }
+  });
+
+  for (const id of ['taskSearch', 'taskCategoryFilter', 'taskStatusFilter', 'taskSort']) {
+    $(id).addEventListener('input', () => {
+      state.q = $('taskSearch').value.trim();
+      state.category = $('taskCategoryFilter').value;
+      state.status = $('taskStatusFilter').value;
+      state.sort = $('taskSort').value;
+      renderList(loadDb());
+    });
+    $(id).addEventListener('change', () => {
+      state.q = $('taskSearch').value.trim();
+      state.category = $('taskCategoryFilter').value;
+      state.status = $('taskStatusFilter').value;
+      state.sort = $('taskSort').value;
+      renderList(loadDb());
+    });
+  }
+
+  window.addEventListener('storage', (e) => { if (e.key === 'life-kb:v2:db') renderAll(); });
+
+  renderAll();
+
+  const openId = new URLSearchParams(location.search).get('open');
+  if (openId) {
+    openTask(openId);
+  }
+</script>

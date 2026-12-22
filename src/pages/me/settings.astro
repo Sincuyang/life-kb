@@ -1,0 +1,98 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+
+<AppShell active="me" pageTitle="系统设置">
+  <a class="v2-backlink" href="../">← 返回我的</a>
+  <div class="v2-pagehead">
+    <div>
+      <div class="v2-eyebrow">SETTINGS</div>
+      <h1>系统设置</h1>
+      <p>提醒、通知权限、本地数据</p>
+    </div>
+  </div>
+
+  <section class="v2-card">
+    <div class="v2-cardhead"><h2>提醒与通知</h2></div>
+    <div class="v2-settingrow">
+      <div><h3>浏览器通知</h3><p>授权后，Life-KB 2.0 页面打开时到点发系统通知（并显示网页 toast）。页面关闭后无法保证提醒。</p></div>
+      <div class="v2-btnrow"><span class="v2-badge" id="notifyState">—</span><button type="button" class="v2-btn sm" id="notifyAsk">请求授权</button><button type="button" class="v2-btn sm" id="notifyTest">测试通知</button></div>
+    </div>
+    <div class="v2-settingrow">
+      <div><h3>页面内提醒</h3><p>打开任意 Life-KB 2.0 页面时，每 30 秒检查一次即将到提醒时间的事项。</p></div>
+      <label class="v2-checkwrap"><input type="checkbox" id="remindersToggle" /> 开启</label>
+    </div>
+    <div class="v2-settingrow">
+      <div><h3>已提醒记录</h3><p><span id="reminderLogCount">0</span> 条。清空后同一提醒可能再次弹出。</p></div>
+      <div class="v2-btnrow"><button type="button" class="v2-btn sm" id="reminderCheckNow">立即检查</button><button type="button" class="v2-btn sm" id="reminderClear">清空已提醒记录</button></div>
+    </div>
+    <p class="v2-muted">重要限制：这是纯静态 GitHub Pages 网站，没有后台服务，所以关闭页面后不会后台推送。若需要「页面关闭也能提醒」，未来需要接入 Telegram / 邮件 / 额外后端。</p>
+  </section>
+
+  <section class="v2-card v2-mt14">
+    <div class="v2-cardhead"><h2>本地数据</h2></div>
+    <p class="v2-muted" id="settingsStorage">读取中…</p>
+    <div class="v2-btnrow"><a class="v2-btn sm" href="../backup/">→ 数据备份与恢复</a></div>
+  </section>
+
+  <section class="v2-card v2-dangerbox v2-mt14">
+    <div class="v2-cardhead"><h2>危险操作</h2></div>
+    <p class="v2-muted">只会清空 2.0 的个人管理数据（待办 / 时间线 / 课程 / 招聘 / 设置）和提醒记录。不会删除 469 个知识块，也不会改动 data 目录。清空后无法恢复，请先导出备份。</p>
+    <button type="button" class="v2-btn danger" id="resetAll">清空 2.0 本地数据</button>
+  </section>
+
+  <p class="v2-muted v2-mt14">Life-KB 2.0 · schemaVersion 2 · 纯静态站点 · 无付费后端。</p>
+</AppShell>
+
+<script>
+  import { loadDb, saveDb, emptyDb, DB_KEY, SCHEMA_VERSION, fmtDateTime } from '../../scripts/v2/store.mjs';
+  import { toast } from '../../scripts/v2/ui.mjs';
+  import { requestNotificationPermission, notificationPermission, testNotification, checkReminders, clearReminderLog, reminderLogCount } from '../../scripts/v2/reminders.mjs';
+
+  const $ = (id) => document.getElementById(id);
+
+  function paintNotify() {
+    const p = notificationPermission();
+    const text = p === 'granted' ? '已授权' : p === 'denied' ? '已拒绝' : p === 'unsupported' ? '不支持' : '未请求';
+    const el = $('notifyState'); el.textContent = text;
+    el.className = 'v2-badge ' + (p === 'granted' ? 'v2-badge-green' : p === 'denied' ? 'v2-badge-red' : 'v2-badge-gray');
+    $('notifyAsk').disabled = p === 'granted' || p === 'unsupported' || p === 'denied';
+    $('notifyTest').disabled = p !== 'granted';
+  }
+
+  function paintStorage() {
+    const db = loadDb();
+    const raw = localStorage.getItem(DB_KEY) || '';
+    $('settingsStorage').textContent = `localStorage 键 ${DB_KEY} · schemaVersion ${SCHEMA_VERSION} · 当前数据约 ${(new Blob([raw]).size / 1024).toFixed(1)} KB · 最后更新 ${fmtDateTime(db.updatedAt) || '尚未保存'}`;
+    const cb = $('remindersToggle');
+    cb.checked = db.settings?.reminders !== false;
+    $('reminderLogCount').textContent = reminderLogCount();
+  }
+
+  $('notifyAsk').addEventListener('click', async () => {
+    const p = await requestNotificationPermission();
+    paintNotify();
+    toast(p === 'granted' ? '已授权浏览器通知' : '未获得通知权限（可以稍后在浏览器站点设置里修改）', { type: p === 'granted' ? 'success' : 'warn' });
+  });
+  $('notifyTest').addEventListener('click', () => { testNotification(); });
+  $('remindersToggle').addEventListener('change', () => {
+    const db = loadDb(); db.settings = { ...(db.settings || {}), reminders: $('remindersToggle').checked }; saveDb(db);
+    toast('已' + ($('remindersToggle').checked ? '开启' : '关闭') + '页面内提醒', { type: 'success' });
+  });
+  $('reminderCheckNow').addEventListener('click', () => {
+    const n = checkReminders();
+    $('reminderLogCount').textContent = reminderLogCount();
+    toast(n ? '已触发 ' + n + ' 条提醒' : '当前没有到点的提醒', { type: 'info' });
+  });
+  $('reminderClear').addEventListener('click', () => { clearReminderLog(); $('reminderLogCount').textContent = reminderLogCount(); toast('已清空提醒记录'); });
+  $('resetAll').addEventListener('click', () => {
+    if (!confirm('确定清空 2.0 全部本地数据吗？此操作不可恢复。\n建议先在「数据备份」导出 JSON。')) return;
+    if (!confirm('再确认一次：待办、时间线、课程、招聘、设置都会被清空。继续吗？')) return;
+    saveDb(emptyDb()); clearReminderLog();
+    paintStorage(); paintNotify();
+    toast('已清空 2.0 本地数据', { type: 'success' });
+  });
+
+  paintNotify();
+  paintStorage();
+</script>

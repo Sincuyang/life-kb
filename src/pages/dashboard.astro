@@ -1,0 +1,292 @@
+---
+import AppShell from '../layouts/AppShell.astro';
+import { loadBlocks, loadTaxonomy } from '../../scripts/kb-lib.mjs';
+
+const base = import.meta.env.BASE_URL;
+const blocks = loadBlocks();
+const taxonomy = loadTaxonomy();
+const counts = {};
+for (const b of blocks) counts[b.domain_slug] = (counts[b.domain_slug] || 0) + 1;
+const allDomains = taxonomy.domains.map((d) => ({ slug: d.slug, name: d.name, count: counts[d.slug] || 0 }));
+const quickSlugs = ['learning', 'life', 'shopping', 'food', 'play', 'photo'];
+const ordered = [
+  ...quickSlugs.map((s) => allDomains.find((d) => d.slug === s)).filter(Boolean),
+  ...allDomains.filter((d) => !quickSlugs.includes(d.slug)),
+];
+const activeDomainCount = allDomains.filter((d) => d.count > 0).length;
+---
+
+<AppShell active="home" pageTitle="首页 Dashboard">
+  <section class="v2-dashhero">
+    <div class="v2-eyebrow">PERSONAL KNOWLEDGE &amp; LIFE MANAGEMENT</div>
+    <h1><span id="dashHeadline">今天，从最重要的一件事开始</span></h1>
+    <p id="dashSub">正在读取本机数据…</p>
+  </section>
+
+  <section class="v2-stats" aria-label="重要事项概览">
+    <div class="v2-stat">
+      <span class="v2-stat-label">今日待办</span>
+      <span class="v2-stat-num" id="dashToday">—</span>
+      <span class="v2-stat-sub">今天截止 · 未逾期</span>
+    </div>
+    <div class="v2-stat">
+      <span class="v2-stat-label">即将到期</span>
+      <span class="v2-stat-num" id="dashSoon">—</span>
+      <span class="v2-stat-sub">未来 3 天内</span>
+    </div>
+    <div class="v2-stat">
+      <span class="v2-stat-label">近期考试</span>
+      <span class="v2-stat-num" id="dashExams">—</span>
+      <span class="v2-stat-sub">未来 30 天内</span>
+    </div>
+    <div class="v2-stat">
+      <span class="v2-stat-label">近期面试</span>
+      <span class="v2-stat-num" id="dashInterviews">—</span>
+      <span class="v2-stat-sub">未来 30 天内</span>
+    </div>
+    <div class="v2-stat is-warn">
+      <span class="v2-stat-label">已逾期事项</span>
+      <span class="v2-stat-num" id="dashOverdue">—</span>
+      <span class="v2-stat-sub">截止时间已过</span>
+    </div>
+  </section>
+
+  <div class="v2-dashgrid">
+    <section class="v2-card v2-dashwide" aria-labelledby="dashUpcomingTitle">
+      <div class="v2-cardhead">
+        <h2 id="dashUpcomingTitle">近期重要事项</h2>
+        <a href={`${base}tasks/`}>全部事项 →</a>
+      </div>
+      <div id="dashUpcoming"><p class="v2-muted">加载中…</p></div>
+    </section>
+
+    <section class="v2-card v2-dashpanel" aria-labelledby="dashTimelineTitle">
+      <div class="v2-cardhead">
+        <h2 id="dashTimelineTitle">个人时间线</h2>
+        <a href={`${base}timeline/`}>完整时间线 →</a>
+      </div>
+      <div id="dashTimeline"><p class="v2-muted">加载中…</p></div>
+    </section>
+
+    <section class="v2-card v2-dashpanel" aria-labelledby="dashAcadTitle">
+      <div class="v2-cardhead">
+        <h2 id="dashAcadTitle">学业概览</h2>
+        <a href={`${base}me/academics/`}>学业管理 →</a>
+      </div>
+      <div class="v2-minigrid">
+        <div class="v2-mini"><b id="dashAcadPassed">—</b><span>已通过课程</span></div>
+        <div class="v2-mini"><b id="dashAcadFailed">—</b><span>未通过</span></div>
+        <div class="v2-mini"><b id="dashAcadPending">—</b><span>待修</span></div>
+      </div>
+      <div class="v2-progresstext">
+        <span>已获得 <b id="dashEarned">0</b> / <b id="dashRequired">—</b> 学分</span>
+        <span id="dashCreditsPct"></span>
+      </div>
+      <div class="v2-progress"><i id="dashCreditBar" style="width:0%"></i></div>
+      <div id="dashExamRows"></div>
+    </section>
+
+    <section class="v2-card v2-dashpanel" aria-labelledby="dashJobTitle">
+      <div class="v2-cardhead">
+        <h2 id="dashJobTitle">求职概览</h2>
+        <a href={`${base}me/jobs/`}>求职管理 →</a>
+      </div>
+      <div class="v2-minigrid v2-minigrid-4">
+        <div class="v2-mini"><b id="dashJobApplied">—</b><span>已投递公司</span></div>
+        <div class="v2-mini"><b id="dashJobWritten">—</b><span>笔试安排</span></div>
+        <div class="v2-mini"><b id="dashJobInterview">—</b><span>面试安排</span></div>
+        <div class="v2-mini"><b id="dashJobActive">—</b><span>推进中</span></div>
+      </div>
+      <p class="v2-muted" id="dashJobProgress"></p>
+      <div id="dashJobNext"></div>
+    </section>
+
+    <section class="v2-card v2-dashwide" aria-labelledby="dashQuickTitle">
+      <div class="v2-cardhead">
+        <h2 id="dashQuickTitle">知识库快捷入口</h2>
+        <a href={`${base}`}>完整知识库 →</a>
+      </div>
+      <div class="v2-quickmeta">
+        <span><strong>{blocks.length}</strong> 个知识块</span>
+        <span>{activeDomainCount} / {allDomains.length} 个领域已启用</span>
+        <span>搜索框在页面顶部</span>
+      </div>
+      <div class="v2-quickdomains">
+        {ordered.map((d) => (
+          <a class="v2-qdomain" href={`${base}?domain=${d.slug}`}><b>{d.name}</b><span>{d.count}</span></a>
+        ))}
+      </div>
+    </section>
+  </div>
+
+  <noscript><p class="v2-noscript">Life-KB 2.0 的 Dashboard 与个人管理数据需要 JavaScript。知识库本身仍可正常浏览。</p></noscript>
+</AppShell>
+
+<script>
+  import {
+    loadDb, isTaskActive, displayTaskStatus, taskTimeLabel, taskDueDateTime,
+    localDateStr, daysFromToday, fmtDateShort, parseDateTime, esc, PRIORITY_ORDER,
+  } from '../scripts/v2/store.mjs';
+
+  const base = document.body.dataset.base || '/';
+  const db = loadDb();
+  const now = Date.now();
+  const today = localDateStr();
+  const dateNow = new Date();
+  const wd = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'][dateNow.getDay()];
+  const $ = (id) => document.getElementById(id);
+  const set = (id, val) => { const el = $(id); if (el) el.textContent = String(val); };
+  const num = (n) => Number(n || 0);
+
+  const tasks = db.tasks || [];
+  const activeTasks = tasks.filter(isTaskActive);
+  const overdue = tasks.filter((t) => displayTaskStatus(t) === '已逾期');
+  const todayTasks = activeTasks.filter((t) => t.dueDate === today && displayTaskStatus(t) !== '已逾期');
+  const soonTasks = activeTasks.filter((t) => { const dd = daysFromToday(t.dueDate); return t.dueDate && dd !== null && dd > 0 && dd <= 3; });
+
+  const courses = db.courses || [];
+  const examsUpcoming = courses
+    .filter((c) => c.examDate && daysFromToday(c.examDate) !== null && daysFromToday(c.examDate) >= 0 && daysFromToday(c.examDate) <= 30)
+    .sort((a, b) => String(a.examDate).localeCompare(String(b.examDate)));
+  const jobs = db.jobs || [];
+  const upcomingInterviews = jobs.filter((j) => {
+    const d = parseDateTime(j.interviewDate);
+    return d && d.getTime() >= now && d.getTime() <= now + 30 * 86400000;
+  });
+
+  set('dashToday', todayTasks.length);
+  set('dashSoon', soonTasks.length);
+  set('dashExams', examsUpcoming.length);
+  set('dashInterviews', upcomingInterviews.length);
+  set('dashOverdue', overdue.length);
+
+  const headline = overdue.length
+    ? `先处理这 ${overdue.length} 件逾期`
+    : todayTasks.length
+      ? `今天有 ${todayTasks.length} 件待办`
+      : activeTasks.length
+        ? '按计划推进今天'
+        : '今天，从最重要的一件事开始';
+  set('dashHeadline', headline);
+  set('dashSub', `${today} ${wd} · 本机已录入 ${tasks.length} 条待办、${(db.timeline || []).length} 个时间线事件`);
+
+  function priorityClass(p) { return p === '紧急' ? 'v2-badge-red' : p === '重要' ? 'v2-badge-amber' : 'v2-badge-gray'; }
+  function taskStatusClass(s) { return s === '已逾期' ? 'v2-badge-red' : s === '已完成' ? 'v2-badge-green' : s === '进行中' ? 'v2-badge-blue' : 'v2-badge-gray'; }
+  const badge = (txt, cls = '') => `<span class="v2-badge ${cls}">${esc(txt)}</span>`;
+
+  // ---- upcoming important tasks ----
+  function renderUpcoming() {
+    const host = $('dashUpcoming');
+    if (!host) return;
+    const list = activeTasks
+      .filter((t) => t.dueDate && t.dueDate >= today && displayTaskStatus(t) !== '已逾期')
+      .sort((a, b) => (taskDueDateTime(a)?.getTime() || 0) - (taskDueDateTime(b)?.getTime() || 0) || (PRIORITY_ORDER[a.priority] ?? 9) - (PRIORITY_ORDER[b.priority] ?? 9))
+      .slice(0, 5);
+    if (!list.length) {
+      host.innerHTML = '<div class="v2-empty">还没有待办事项。<a href="' + base + 'tasks/">去添加第一件 →</a></div>';
+      return;
+    }
+    host.innerHTML = list.map((t) => {
+      const st = displayTaskStatus(t);
+      return '<a class="v2-row" href="' + base + 'tasks/?open=' + encodeURIComponent(t.id) + '">' +
+        '<div class="v2-row-date">' + esc(fmtDateShort(t.dueDate)) + '<small>' + esc(taskTimeLabel(t)) + '</small></div>' +
+        '<div class="v2-row-body"><div class="v2-row-title">' + esc(t.title) + '</div>' +
+        '<div class="v2-row-meta">' + badge(t.priority, priorityClass(t.priority)) + badge(st, taskStatusClass(st)) + '<span>' + esc(t.category) + '</span></div></div></a>';
+    }).join('');
+  }
+  renderUpcoming();
+
+  // ---- timeline preview ----
+  function renderTimeline() {
+    const host = $('dashTimeline');
+    if (!host) return;
+    const events = [...(db.timeline || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (!events.length) {
+      host.innerHTML = '<div class="v2-empty">还没有个人时间线事件。<a href="' + base + 'timeline/">去添加 →</a></div>';
+      return;
+    }
+    const past = events.filter((e) => e.date < today).slice(-2);
+    const onToday = events.filter((e) => e.date === today);
+    const future = events.filter((e) => e.date > today).slice(0, 4);
+    const groups = [['过去', past], ['今天', onToday], ['未来', future]];
+    const row = (e) => '<a class="v2-row" href="' + base + 'timeline/?open=' + encodeURIComponent(e.id) + '">' +
+      '<div class="v2-row-date">' + esc(fmtDateShort(e.date)) + '</div>' +
+      '<div class="v2-row-body"><div class="v2-row-title">' + esc(e.title) + '</div>' +
+      '<div class="v2-row-meta">' + badge(e.type, 'v2-badge-gray') + (e.importance === '高' ? badge('高', 'v2-badge-amber') : '') + '</div></div></a>';
+    host.innerHTML = groups.map(([label, items]) => items.length ? '<div class="v2-group-label">' + label + '</div>' + items.map(row).join('') : '').join('');
+  }
+  renderTimeline();
+
+  // ---- academics ----
+  const passed = courses.filter((c) => c.passed);
+  const failed = courses.filter((c) => !c.passed && c.grade);
+  const pending = courses.filter((c) => !c.passed && !c.grade);
+  const earned = passed.reduce((n, c) => n + (Number(c.credits) || 0), 0);
+  const req = Number(db.settings?.graduationRequiredCredits) || 0;
+  set('dashAcadPassed', passed.length);
+  set('dashAcadFailed', failed.length);
+  set('dashAcadPending', pending.length);
+  set('dashEarned', earned);
+  set('dashRequired', req > 0 ? req : '—');
+  set('dashCreditsPct', req > 0 ? Math.min(100, Math.round(earned / req * 100)) + '%' : '未设置要求');
+  const bar = $('dashCreditBar');
+  if (bar) bar.style.width = req > 0 ? Math.min(100, Math.round(earned / req * 100)) + '%' : '0%';
+  function renderExamRows() {
+    const host = $('dashExamRows');
+    if (!host) return;
+    if (!examsUpcoming.length) {
+      host.innerHTML = '<p class="v2-muted v2-mt8">暂无已录入的近期考试。</p>';
+      return;
+    }
+    host.innerHTML = '<div class="v2-subhead">重要考试</div>' + examsUpcoming.slice(0, 3).map((c) => {
+      const dd = daysFromToday(c.examDate);
+      return '<a class="v2-row" href="' + base + 'me/academics/?open=' + encodeURIComponent(c.id) + '">' +
+        '<div class="v2-row-date">' + esc(fmtDateShort(c.examDate)) + '<small>' + (dd === 0 ? '今天' : '还有 ' + dd + ' 天') + '</small></div>' +
+        '<div class="v2-row-body"><div class="v2-row-title">' + esc(c.name) + '</div>' +
+        '<div class="v2-row-meta"><span>' + esc(c.examType || '考试') + '</span><span>' + esc(c.type) + '</span></div></div></a>';
+    }).join('');
+  }
+  renderExamRows();
+
+  // ---- jobs ----
+  const appliedCompanies = new Set(jobs.filter((j) => j.status !== '待投递' && (j.company || '').trim()).map((j) => j.company.trim())).size;
+  const upcomingWritten = jobs.filter((j) => { const d = parseDateTime(j.writtenDate); return d && d.getTime() >= now && d.getTime() <= now + 30 * 86400000; })
+    .sort((a, b) => new Date(a.writtenDate) - new Date(b.writtenDate));
+  const upcomingInterviewsSorted = jobs.filter((j) => { const d = parseDateTime(j.interviewDate); return d && d.getTime() >= now && d.getTime() <= now + 30 * 86400000; })
+    .sort((a, b) => new Date(a.interviewDate) - new Date(b.interviewDate));
+  const activeJobs = jobs.filter((j) => ['已投递', '笔试', '一面', '二面', 'HR面'].includes(j.status));
+  const offered = jobs.filter((j) => j.status === '已录用').length;
+  const closed = jobs.filter((j) => ['未通过', '已放弃'].includes(j.status)).length;
+  set('dashJobApplied', appliedCompanies);
+  set('dashJobWritten', upcomingWritten.length);
+  set('dashJobInterview', upcomingInterviewsSorted.length);
+  set('dashJobActive', activeJobs.length);
+  set('dashJobProgress', jobs.length ? `推进中 ${activeJobs.length} · 已录用 ${offered} · 已结束 ${closed}` : '');
+
+  function renderJobNext() {
+    const host = $('dashJobNext');
+    if (!host) return;
+    if (!jobs.length) {
+      host.innerHTML = '<div class="v2-empty">还没有投递记录。<a href="' + base + 'me/jobs/">去添加 →</a></div>';
+      return;
+    }
+    const rows = [];
+    for (const j of jobs) {
+      if (j.writtenDate) { const d = new Date(j.writtenDate); if (d.getTime() >= now) rows.push({ at: d.getTime(), label: '笔试', text: j.company + ' · ' + j.position, dt: j.writtenDate }); }
+      if (j.interviewDate) { const d = new Date(j.interviewDate); if (d.getTime() >= now) rows.push({ at: d.getTime(), label: '面试', text: j.company + ' · ' + j.position, dt: j.interviewDate }); }
+    }
+    rows.sort((a, b) => a.at - b.at);
+    if (!rows.length) {
+      host.innerHTML = '<p class="v2-muted v2-mt8">近期没有笔试 / 面试安排。</p>';
+      return;
+    }
+    host.innerHTML = '<div class="v2-subhead">最近要处理</div>' + rows.slice(0, 3).map((r) => {
+      const dt = new Date(r.at);
+      const dd = daysFromToday(r.dt.slice(0, 10));
+      return '<div class="v2-row"><div class="v2-row-date">' + esc(fmtDateShort(r.dt)) + '<small>' + (dd === 0 ? '今天' : '还有 ' + dd + ' 天') + '</small></div>' +
+        '<div class="v2-row-body"><div class="v2-row-title">' + esc(r.text) + '</div>' +
+        '<div class="v2-row-meta">' + badge(r.label, 'v2-badge-blue') + '<span>' + esc(String(r.dt).slice(11, 16) || '') + '</span></div></div></div>';
+    }).join('');
+  }
+  renderJobNext();
+</script>

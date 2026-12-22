@@ -1,0 +1,262 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { COURSE_TYPES, EXAM_TYPES } from '../../scripts/v2/store.mjs';
+---
+
+<AppShell active="me" pageTitle="学业管理">
+  <div class="v2-pagehead">
+    <div>
+      <div class="v2-eyebrow">ACADEMICS</div>
+      <h1>学业管理</h1>
+      <p>课程 · 成绩 · 学分 · 考试 · 补考 — 全部数据由你手动录入，不自动编造</p>
+    </div>
+    <button type="button" class="v2-btn primary" id="acadNew">＋ 添加课程</button>
+  </div>
+
+  <section class="v2-stats v2-stats-4" aria-label="课程概况">
+    <div class="v2-stat"><span class="v2-stat-label">已通过课程</span><span class="v2-stat-num" id="acadPassed">—</span><span class="v2-stat-sub">passed</span></div>
+    <div class="v2-stat is-warn"><span class="v2-stat-label">未通过课程</span><span class="v2-stat-num" id="acadFailed">—</span><span class="v2-stat-sub">有成绩且未通过</span></div>
+    <div class="v2-stat"><span class="v2-stat-label">待修课程</span><span class="v2-stat-num" id="acadPending">—</span><span class="v2-stat-sub">无成绩 / 未通过</span></div>
+    <div class="v2-stat"><span class="v2-stat-label">已获得学分</span><span class="v2-stat-num" id="acadEarned">—</span><span class="v2-stat-sub">已通过课程合计</span></div>
+  </section>
+
+  <section class="v2-card" aria-labelledby="acadCreditTitle">
+    <div class="v2-cardhead">
+      <h2 id="acadCreditTitle">毕业学分进度</h2>
+      <span class="v2-muted" id="acadCreditState"></span>
+    </div>
+    <div class="v2-progresstext">
+      <span>已获得 <b id="acadEarnedText">0</b> 学分</span>
+      <span>毕业要求 <b id="acadRequiredText">未设置</b> · 尚未获得 <b id="acadMissingText">—</b></span>
+    </div>
+    <div class="v2-progress"><i id="acadBar" style="width:0%"></i></div>
+    <div class="v2-inline-form v2-mt8">
+      <span class="v2-muted">毕业要求学分：</span>
+      <input class="v2-input" id="acadReqInput" type="number" min="0" step="0.5" inputmode="decimal" aria-label="毕业要求学分" />
+      <button type="button" class="v2-btn sm" id="acadReqSave">保存要求</button>
+      <span class="v2-muted">由你手动设定，不预填。</span>
+    </div>
+    <p class="v2-muted v2-mt8" id="acadCreditNote">「已获得」= 已通过课程学分之和；「尚未获得」= 毕业要求 − 已获得（最低 0）。</p>
+  </section>
+
+  <section class="v2-card v2-mt14" aria-labelledby="acadExamTitle">
+    <div class="v2-cardhead"><h2 id="acadExamTitle">考试 / 补考安排</h2><span class="v2-muted">已录入的近期考试</span></div>
+    <div id="acadExamRows"></div>
+  </section>
+
+  <div class="v2-toolbar v2-mt14" role="search">
+    <input class="v2-input" id="acadSearch" type="search" placeholder="搜索课程名 / 备注…" aria-label="搜索课程" autocomplete="off" />
+    <select class="v2-select" id="acadStatusFilter" aria-label="按状态筛选">
+      <option value="">全部状态</option><option value="已通过">已通过</option><option value="未通过">未通过</option><option value="待修">待修</option>
+    </select>
+    <span class="v2-count" id="acadCount"></span>
+  </div>
+  <div id="acadList" class="v2-list"></div>
+  <p class="v2-muted v2-mt8">判定规则：勾选「已通过」→ 已通过；未通过且有成绩 → 未通过；未通过且无成绩 → 待修。补考/重修请在编辑课程时选择「考试类型」。</p>
+
+  <dialog class="v2-dialog" id="acadDialog">
+    <div class="v2-dialog-inner">
+      <div class="v2-dialog-head">
+        <h2 id="acadDialogTitle">添加课程</h2>
+        <button type="button" class="v2-x" id="acadCloseX" aria-label="关闭">×</button>
+      </div>
+      <form id="acadForm">
+        <div class="v2-dialog-body">
+          <input type="hidden" id="acadId" />
+          <label class="v2-field"><span>课程名称 *</span><input class="v2-input" id="acadName" required maxlength="200" placeholder="例：数据结构与算法" /></label>
+          <div class="v2-formgrid">
+            <label class="v2-field"><span>课程类型</span><select class="v2-select" id="acadType">
+              {COURSE_TYPES.map((t) => <option value={t}>{t}</option>)}
+            </select></label>
+            <label class="v2-field"><span>学分</span><input class="v2-input" id="acadCredits" type="number" min="0" step="0.5" inputmode="decimal" placeholder="例：3" /></label>
+            <label class="v2-field"><span>成绩</span><input class="v2-input" id="acadGrade" maxlength="40" placeholder="例：86 / 良好（可留空）" /></label>
+            <label class="v2-field"><span>是否通过</span><select class="v2-select" id="acadPassedField">
+              <option value="yes">已通过</option>
+              <option value="no">未通过 / 待修</option>
+            </select></label>
+            <label class="v2-field"><span>考试日期</span><input class="v2-input" id="acadExamDate" type="date" /></label>
+            <label class="v2-field"><span>考试类型</span><select class="v2-select" id="acadExamType">
+              {EXAM_TYPES.map((t) => <option value={t}>{t}</option>)}
+            </select></label>
+          </div>
+          <label class="v2-field"><span>备注</span><textarea class="v2-textarea" id="acadNotes" rows="2" placeholder="补考时间 / 任课老师 / 考试范围…"></textarea></label>
+          <p class="v2-muted" id="acadFormError" role="alert"></p>
+        </div>
+        <div class="v2-dialog-foot">
+          <button type="button" class="v2-btn danger v2-del" id="acadDelete" hidden>删除</button>
+          <button type="button" class="v2-btn" id="acadCancel">取消</button>
+          <button type="submit" class="v2-btn primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</AppShell>
+
+<script>
+  import {
+    loadDb, saveDb, uid, nowIso, courseStatus, fmtDate, fmtDateShort, daysFromToday, localDateStr, esc,
+  } from '../../scripts/v2/store.mjs';
+  import { toast, openDialog, closeDialog } from '../../scripts/v2/ui.mjs';
+
+  const $ = (id) => document.getElementById(id);
+  const dialog = $('acadDialog');
+  let filterStatus = '';
+  let filterQ = '';
+
+  function badge(txt, cls = '') { return '<span class="v2-badge ' + cls + '">' + esc(txt) + '</span>'; }
+  function statusCls(c) { const s = courseStatus(c); return s === '已通过' ? 'v2-badge-green' : s === '未通过' ? 'v2-badge-red' : 'v2-badge-gray'; }
+
+  function summary(db) {
+    const cs = db.courses || [];
+    const passed = cs.filter((c) => c.passed);
+    const failed = cs.filter((c) => !c.passed && c.grade);
+    const pending = cs.filter((c) => !c.passed && !c.grade);
+    const earned = passed.reduce((n, c) => n + (Number(c.credits) || 0), 0);
+    const req = Number(db.settings?.graduationRequiredCredits) || 0;
+    $('acadPassed').textContent = passed.length;
+    $('acadFailed').textContent = failed.length;
+    $('acadPending').textContent = pending.length;
+    $('acadEarned').textContent = earned;
+    $('acadEarnedText').textContent = earned;
+    $('acadRequiredText').textContent = req > 0 ? String(req) : '未设置';
+    $('acadMissingText').textContent = req > 0 ? String(Math.max(0, Math.round((req - earned) * 10) / 10)) : '—';
+    $('acadBar').style.width = req > 0 ? Math.min(100, Math.round(earned / req * 100)) + '%' : '0%';
+    $('acadCreditState').textContent = req > 0 ? (earned >= req ? '已满足毕业学分要求' : '还差 ' + Math.max(0, Math.round((req - earned) * 10) / 10) + ' 学分') : '未设置毕业要求';
+    const input = $('acadReqInput');
+    if (document.activeElement !== input) input.value = req > 0 ? req : '';
+    // Upcoming exam rows (next 60 days + any late-date)
+    const exams = cs.filter((c) => c.examDate && daysFromToday(c.examDate) !== null && daysFromToday(c.examDate) >= 0)
+      .sort((a, b) => String(a.examDate).localeCompare(String(b.examDate)));
+    const host = $('acadExamRows');
+    if (!exams.length) {
+      host.innerHTML = '<div class="v2-empty">还没有录入了未来考试日期的课程。添加课程时填「考试日期」即可显示。</div>';
+    } else {
+      host.innerHTML = exams.slice(0, 8).map((c) => {
+        const dd = daysFromToday(c.examDate);
+        return '<a class="v2-row" href="?open=' + encodeURIComponent(c.id) + '">' +
+          '<div class="v2-row-date">' + esc(fmtDateShort(c.examDate)) + '<small>' + (dd === 0 ? '今天' : '还有 ' + dd + ' 天') + '</small></div>' +
+          '<div class="v2-row-body"><div class="v2-row-title">' + esc(c.name) + '</div>' +
+          '<div class="v2-row-meta">' + badge(c.examType && c.examType !== '无' ? c.examType : '考试', c.examType === '补考' ? 'v2-badge-amber' : 'v2-badge-blue') + '<span>' + esc(c.type) + '</span><span>' + esc(c.credits) + ' 学分</span></div></div></a>';
+      }).join('');
+    }
+  }
+
+  function filtered(db) {
+    const q = filterQ.toLowerCase();
+    return (db.courses || []).filter((c) => {
+      if (filterStatus && courseStatus(c) !== filterStatus) return false;
+      if (q && ![c.name, c.grade, c.notes, c.type].join(' ').toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => {
+      const order = (c) => courseStatus(c) === '待修' ? 0 : courseStatus(c) === '未通过' ? 1 : 2;
+      return order(a) - order(b) || String(a.examDate || '9999').localeCompare(String(b.examDate || '9999')) || String(a.name).localeCompare(String(b.name));
+    });
+  }
+
+  function renderList(db) {
+    const list = filtered(db);
+    $('acadCount').textContent = '显示 ' + list.length + ' / ' + (db.courses || []).length + ' 门';
+    if (!list.length) {
+      $('acadList').innerHTML = '<div class="v2-empty">还没有课程记录。<br />点右上角「＋ 添加课程」，或换个筛选条件。</div>';
+      return;
+    }
+    $('acadList').innerHTML = list.map((c) => {
+      const st = courseStatus(c);
+      const exam = c.examDate ? '📅 ' + fmtDate(c.examDate) + (c.examType && c.examType !== '无' ? ' · ' + c.examType : '') : '';
+      return '<article class="v2-item" data-id="' + esc(c.id) + '">' +
+        '<div class="v2-item-top"><div><h3 class="v2-item-title">' + esc(c.name) + '</h3>' +
+        '<div class="v2-item-meta">' + badge(st, statusCls(c)) + badge(c.type, 'v2-badge-gray') + '<span>' + esc(c.credits) + ' 学分</span>' + (c.grade ? '<span>成绩 ' + esc(c.grade) + '</span>' : '') + '</div></div></div>' +
+        (exam || c.notes ? '<p class="v2-item-desc">' + esc(exam) + (c.notes ? (exam ? ' · ' : '') + esc(c.notes) : '') + '</p>' : '') +
+        '<div class="v2-item-actions"><button type="button" class="v2-btn sm" data-action="edit">详情 / 编辑</button><button type="button" class="v2-btn sm danger" data-action="delete">删除</button></div></article>';
+    }).join('');
+  }
+
+  function renderAll(db = loadDb()) { summary(db); renderList(db); }
+
+  function clearForm() {
+    $('acadForm').reset();
+    $('acadId').value = '';
+    $('acadType').value = '必修';
+    $('acadExamType').value = '无';
+    $('acadFormError').textContent = '';
+    $('acadDelete').hidden = true;
+    $('acadDialogTitle').textContent = '添加课程';
+  }
+
+  function openNew() { clearForm(); openDialog(dialog); $('acadName').focus(); }
+
+  function openCourse(id) {
+    const db = loadDb();
+    const c = db.courses.find((x) => x.id === id);
+    if (!c) return;
+    clearForm();
+    $('acadId').value = c.id;
+    $('acadName').value = c.name;
+    $('acadType').value = c.type || '其他';
+    $('acadCredits').value = c.credits ?? '';
+    $('acadGrade').value = c.grade || '';
+    $('acadPassedField').value = c.passed ? 'yes' : 'no';
+    $('acadExamDate').value = c.examDate || '';
+    $('acadExamType').value = c.examType || '无';
+    $('acadNotes').value = c.notes || '';
+    $('acadDelete').hidden = false;
+    $('acadDialogTitle').textContent = '课程详情';
+    openDialog(dialog);
+  }
+
+  $('acadNew').addEventListener('click', openNew);
+  $('acadCloseX').addEventListener('click', () => closeDialog(dialog));
+  $('acadCancel').addEventListener('click', () => closeDialog(dialog));
+  $('acadDelete').addEventListener('click', () => {
+    const id = $('acadId').value;
+    if (!id) return;
+    if (!confirm('确定删除这门课程吗？此操作不可撤销（可用备份恢复）。')) return;
+    const db = loadDb();
+    db.courses = db.courses.filter((c) => c.id !== id);
+    saveDb(db); closeDialog(dialog); renderAll(); toast('已删除课程', { type: 'success' });
+  });
+
+  $('acadForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const name = $('acadName').value.trim();
+    if (!name) { $('acadFormError').textContent = '请填写课程名称。'; return; }
+    const credits = Number($('acadCredits').value);
+    if ($('acadCredits').value !== '' && (!Number.isFinite(credits) || credits < 0)) { $('acadFormError').textContent = '学分必须是非负数字。'; return; }
+    const data = {
+      name, type: $('acadType').value || '其他', credits: Number.isFinite(credits) ? credits : 0,
+      grade: $('acadGrade').value.trim(), passed: $('acadPassedField').value === 'yes',
+      examDate: $('acadExamDate').value, examType: $('acadExamType').value || '无', notes: $('acadNotes').value.trim(),
+    };
+    const db = loadDb(); const id = $('acadId').value; const now = nowIso();
+    if (id) { const c = db.courses.find((x) => x.id === id); if (c) Object.assign(c, data, { updatedAt: now }); }
+    else db.courses.unshift({ id: uid('course'), ...data, createdAt: now, updatedAt: now });
+    saveDb(db); closeDialog(dialog); renderAll(); toast('已保存课程：' + name, { type: 'success' });
+  });
+
+  $('acadList').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button[data-action]'); if (!btn) return;
+    const card = btn.closest('[data-id]'); if (!card) return;
+    if (btn.dataset.action === 'edit') openCourse(card.dataset.id);
+    if (btn.dataset.action === 'delete') {
+      const db = loadDb(); const c = db.courses.find((x) => x.id === card.dataset.id); if (!c) return;
+      if (!confirm('确定删除「' + c.name + '」吗？此操作不可撤销（可用备份恢复）。')) return;
+      db.courses = db.courses.filter((x) => x.id !== card.dataset.id); saveDb(db); renderAll(); toast('已删除课程', { type: 'success' });
+    }
+  });
+
+  const acadFilterNow = () => { filterQ = $('acadSearch').value.trim(); filterStatus = $('acadStatusFilter').value; renderList(loadDb()); };
+  for (const id of ['acadSearch', 'acadStatusFilter']) { $(id).addEventListener('input', acadFilterNow); $(id).addEventListener('change', acadFilterNow); }
+
+  $('acadReqSave').addEventListener('click', () => {
+    const v = Number($('acadReqInput').value);
+    if (!Number.isFinite(v) || v < 0) { toast('请输入有效的毕业要求学分（非负数字）', { type: 'warn' }); return; }
+    const db = loadDb(); db.settings = { ...(db.settings || {}), graduationRequiredCredits: v };
+    saveDb(db); renderAll(); toast('已保存毕业要求学分', { type: 'success' });
+  });
+
+  $('acadReqInput').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); $('acadReqSave').click(); } });
+
+  renderAll();
+  const openId = new URLSearchParams(location.search).get('open');
+  if (openId) openCourse(openId);
+</script>

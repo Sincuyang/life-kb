@@ -1,0 +1,86 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+---
+
+<AppShell active="me" pageTitle="我的">
+  <div class="v2-pagehead">
+    <div>
+      <div class="v2-eyebrow">ME</div>
+      <h1>我的</h1>
+      <p>个人管理 · 本地数据 · 不依赖付费后端</p>
+    </div>
+  </div>
+
+  <section class="v2-card">
+    <div class="v2-cardhead"><h2>我的管理空间</h2><span class="v2-muted">数据仅保存在此浏览器</span></div>
+    <div class="v2-hubgrid">
+      <a class="v2-hubcard" href="../me/academics/">
+        <span class="ico" aria-hidden="true">🎓</span>
+        <h2>学业管理</h2>
+        <p>课程 / 成绩 / 学分 / 考试</p>
+        <span class="count" id="hubAcad">—</span>
+      </a>
+      <a class="v2-hubcard" href="../me/jobs/">
+        <span class="ico" aria-hidden="true">💼</span>
+        <h2>求职管理</h2>
+        <p>投递 / 笔试 / 面试 / Offer</p>
+        <span class="count" id="hubJobs">—</span>
+      </a>
+      <a class="v2-hubcard" href="../me/stats/">
+        <span class="ico" aria-hidden="true">📊</span>
+        <h2>数据统计</h2>
+        <p>周/月完成 · 分类 · 进度</p>
+        <span class="count">→</span>
+      </a>
+      <a class="v2-hubcard" href="../me/backup/">
+        <span class="ico" aria-hidden="true">💾</span>
+        <h2>数据备份</h2>
+        <p>JSON 导出 / 导入 / 恢复</p>
+        <span class="count">→</span>
+      </a>
+      <a class="v2-hubcard" href="../me/settings/">
+        <span class="ico" aria-hidden="true">⚙️</span>
+        <h2>系统设置</h2>
+        <p>通知 / 提醒 / 本地数据</p>
+        <span class="count">→</span>
+      </a>
+      <a class="v2-hubcard" href="../tasks/">
+        <span class="ico" aria-hidden="true">✓</span>
+        <h2>重要事项</h2>
+        <p>待办 / 提醒 / 逾期</p>
+        <span class="count" id="hubTasks">—</span>
+      </a>
+      <a class="v2-hubcard" href="../timeline/">
+        <span class="ico" aria-hidden="true">🗓</span>
+        <h2>个人时间线</h2>
+        <p>事件 / 月历 / 时间线</p>
+        <span class="count" id="hubTimeline">—</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="v2-notice">📌 本机数据保存在当前浏览器的 localStorage：换设备或清理站点数据不会自动同步，请定期到「数据备份」导出 JSON。旧版知识库 469 个 block 仍在 `知识库` 里，不受这里的数据影响。</div>
+
+  <section class="v2-card">
+    <div class="v2-cardhead"><h2>关于 Life-KB 2.0</h2></div>
+    <p class="v2-muted">个人知识库 + 个人管理 Dashboard。知识库仍由 <code>data/**/*.md</code> 构建；2.0 的待办、时间线、课程、招聘数据来自浏览器本地（schemaVersion 2）。</p>
+    <div class="v2-btnrow"><a class="v2-btn sm" href="../dashboard/">→ 去首页 Dashboard</a><a class="v2-btn sm" href="../">→ 打开知识库</a></div>
+  </section>
+</AppShell>
+
+<script>
+  import { loadDb } from '../../scripts/v2/store.mjs';
+  const $ = (id) => document.getElementById(id);
+  function paint() {
+    const db = loadDb();
+    const cs = db.courses || []; const jobs = db.jobs || [];
+    const earned = cs.filter((c) => c.passed).reduce((n, c) => n + (Number(c.credits) || 0), 0);
+    const activeJobs = jobs.filter((j) => ['已投递', '笔试', '一面', '二面', 'HR面'].includes(j.status)).length;
+    $('hubAcad').textContent = cs.length + ' 门课 · ' + earned + ' 学分';
+    $('hubJobs').textContent = jobs.length + ' 条 · 推进中 ' + activeJobs;
+    $('hubTasks').textContent = (db.tasks || []).length + ' 条';
+    $('hubTimeline').textContent = (db.timeline || []).length + ' 个事件';
+  }
+  paint();
+  window.addEventListener('storage', (e) => { if (e.key === 'life-kb:v2:db') paint(); });
+</script>

@@ -1,0 +1,154 @@
+---
+import fs from 'node:fs';
+import AppShell from '../../layouts/AppShell.astro';
+import { loadBlocks, loadTaxonomy } from '../../../scripts/kb-lib.mjs';
+
+const base = import.meta.env.BASE_URL;
+const blocks = loadBlocks();
+const tax = loadTaxonomy();
+const activeDomains = new Set(blocks.map((b) => b.domain_slug)).size;
+const recent = [...blocks]
+  .map((b) => ({ ...b, mtime: fs.statSync(b.file).mtimeMs }))
+  .sort((a, b) => b.mtime - a.mtime)
+  .slice(0, 5);
+---
+
+<AppShell active="me" pageTitle="数据统计">
+  <div class="v2-pagehead">
+    <div>
+      <div class="v2-eyebrow">INSIGHTS</div>
+      <h1>数据统计</h1>
+      <p>个人数据实时从本机 localStorage 计算；知识块统计来自构建时索引。</p>
+    </div>
+  </div>
+
+  <section class="v2-stats" aria-label="概览">
+    <div class="v2-stat"><span class="v2-stat-label">全部事项</span><span class="v2-stat-num" id="statTaskTotal">—</span><span class="v2-stat-sub">含所有状态</span></div>
+    <div class="v2-stat"><span class="v2-stat-label">本周完成</span><span class="v2-stat-num" id="statWeekDone">—</span><span class="v2-stat-sub">周一至今天</span></div>
+    <div class="v2-stat"><span class="v2-stat-label">本月完成</span><span class="v2-stat-num" id="statMonthDone">—</span><span class="v2-stat-sub">本自然月</span></div>
+    <div class="v2-stat is-warn"><span class="v2-stat-label">已逾期</span><span class="v2-stat-num" id="statOverdue">—</span><span class="v2-stat-sub">未完成且已过期</span></div>
+    <div class="v2-stat"><span class="v2-stat-label">知识块</span><span class="v2-stat-num">{blocks.length}</span><span class="v2-stat-sub">{activeDomains} / {tax.domains.length} 领域</span></div>
+  </section>
+
+  <div class="v2-dashgrid">
+    <section class="v2-card" aria-labelledby="statWeekTitle">
+      <div class="v2-cardhead"><h2 id="statWeekTitle">每周完成任务数量</h2><span class="v2-muted">最近 8 周</span></div>
+      <div class="v2-chart-cols" id="statWeeklyChart"></div>
+    </section>
+    <section class="v2-card" aria-labelledby="statMonthTitle">
+      <div class="v2-cardhead"><h2 id="statMonthTitle">每月完成任务数量</h2><span class="v2-muted">最近 6 个月</span></div>
+      <div class="v2-chart-cols" id="statMonthlyChart"></div>
+    </section>
+    <section class="v2-card" aria-labelledby="statCategoryTitle">
+      <div class="v2-cardhead"><h2 id="statCategoryTitle">各分类事项数量</h2><span class="v2-muted">全部状态</span></div>
+      <div class="v2-bars" id="statCategoryBars"></div>
+    </section>
+    <section class="v2-card" aria-labelledby="statAcadTitle">
+      <div class="v2-cardhead"><h2 id="statAcadTitle">学业进度</h2><span class="v2-muted">课程手动录入</span></div>
+      <div class="v2-statline"><b id="statAcadPct">—</b><span>毕业学分进度</span></div>
+      <div class="v2-progress"><i id="statAcadBar" style="width:0%"></i></div>
+      <div class="v2-progresstext"><span id="statAcadCreditText">—</span><span id="statAcadCounts">—</span></div>
+      <p class="v2-muted">已通过 / 未通过 / 待修 课程，以及毕业学分要求（在学业管理里设置）。</p>
+    </section>
+    <section class="v2-card" aria-labelledby="statJobTitle">
+      <div class="v2-cardhead"><h2 id="statJobTitle">求职进度</h2><span class="v2-muted">按当前状态</span></div>
+      <div class="v2-bars" id="statJobBars"></div>
+    </section>
+    <section class="v2-card" aria-labelledby="statRecentTitle">
+      <div class="v2-cardhead"><h2 id="statRecentTitle">最近新增知识</h2><span class="v2-muted">按文件更新时间</span></div>
+      <div class="v2-recent">
+        {recent.map((b) => <a href={`${base}block/${b.id}/`}>{b.domain} · {b.title}</a>)}
+      </div>
+      <p class="v2-muted v2-mt8">知识块总数 <b>{blocks.length}</b> · {activeDomains} 个领域已启用。新增知识从 data 目录构建后会自动出现。</p>
+    </section>
+  </div>
+
+  <noscript><p class="v2-noscript">统计中的个人数据需要启用 JavaScript。</p></noscript>
+</AppShell>
+
+<script>
+  import { loadDb, displayTaskStatus, localDateStr, esc, JOB_STATUSES, TASK_CATEGORIES } from '../../scripts/v2/store.mjs';
+
+  const $ = (id) => document.getElementById(id);
+  const db = loadDb();
+  const tasks = db.tasks || [];
+  const courses = db.courses || [];
+  const jobs = db.jobs || [];
+
+  const now = new Date();
+  const todayStr = localDateStr(now);
+  const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  function completedAtDate(t) { return t.completedAt ? new Date(t.completedAt) : null; }
+  function isCompletedIn(t, start, end) {
+    if (t.status !== '已完成') return false;
+    const d = completedAtDate(t);
+    return d && d >= start && (!end || d < end);
+  }
+  const weekDone = tasks.filter((t) => isCompletedIn(t, weekStart)).length;
+  const monthDone = tasks.filter((t) => isCompletedIn(t, monthStart)).length;
+  const overdue = tasks.filter((t) => displayTaskStatus(t) === '已逾期').length;
+
+  $('statTaskTotal').textContent = tasks.length;
+  $('statWeekDone').textContent = weekDone;
+  $('statMonthDone').textContent = monthDone;
+  $('statOverdue').textContent = overdue;
+
+  // ----- weekly chart: last 8 weeks (including current) -----
+  function renderWeekly() {
+    const host = $('statWeeklyChart'); const cols = [];
+    for (let i = 7; i >= 0; i--) {
+      const start = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() - i * 7);
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+      cols.push({ label: (start.getMonth() + 1) + '/' + start.getDate(), count: tasks.filter((t) => isCompletedIn(t, start, end)).length });
+    }
+    const max = Math.max(1, ...cols.map((c) => c.count));
+    host.innerHTML = cols.map((c) => '<div class="v2-col"><span class="v2-col-val">' + c.count + '</span><span class="v2-col-bar" style="height:' + Math.max(2, Math.round(c.count / max * 82)) + 'px"></span><span class="v2-col-label">' + c.label + '</span></div>').join('');
+  }
+  // ----- monthly chart: last 6 months -----
+  function renderMonthly() {
+    const host = $('statMonthlyChart'); const cols = [];
+    for (let i = 5; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+      cols.push({ label: (start.getMonth() + 1) + '月', count: tasks.filter((t) => isCompletedIn(t, start, end)).length });
+    }
+    const max = Math.max(1, ...cols.map((c) => c.count));
+    host.innerHTML = cols.map((c) => '<div class="v2-col"><span class="v2-col-val">' + c.count + '</span><span class="v2-col-bar" style="height:' + Math.max(2, Math.round(c.count / max * 82)) + 'px"></span><span class="v2-col-label">' + c.label + '</span></div>').join('');
+  }
+
+  function renderBars(host, entries) {
+    const max = Math.max(1, ...entries.map((e) => e[1]));
+    host.innerHTML = entries.map(([label, value]) => '<div class="v2-bar-row"><span class="v2-bar-label">' + esc(label) + '</span><span class="v2-bar-track"><i class="v2-bar-fill" style="width:' + (value / max * 100) + '%"></i></span><span class="v2-bar-val">' + value + '</span></div>').join('');
+  }
+
+  function renderCategories() {
+    const counts = TASK_CATEGORIES.map((c) => [c, tasks.filter((t) => t.category === c).length]);
+    renderBars($('statCategoryBars'), counts);
+  }
+
+  function renderAcademics() {
+    const passed = courses.filter((c) => c.passed);
+    const failed = courses.filter((c) => !c.passed && c.grade);
+    const pending = courses.filter((c) => !c.passed && !c.grade);
+    const earned = passed.reduce((n, c) => n + (Number(c.credits) || 0), 0);
+    const req = Number(db.settings?.graduationRequiredCredits) || 0;
+    const pct = req > 0 ? Math.min(100, Math.round(earned / req * 100)) : 0;
+    $('statAcadPct').textContent = req > 0 ? pct + '%' : '未设置';
+    $('statAcadBar').style.width = pct + '%';
+    $('statAcadCreditText').textContent = req > 0 ? `${earned} / ${req} 学分 · 尚未获得 ${Math.max(0, Math.round((req - earned) * 10) / 10)}` : `已获得 ${earned} 学分 · 毕业要求未设置`;
+    $('statAcadCounts').textContent = `通过 ${passed.length} · 未通过 ${failed.length} · 待修 ${pending.length}`;
+  }
+
+  function renderJobs() {
+    const entries = JOB_STATUSES.map((s) => [s, jobs.filter((j) => j.status === s).length]);
+    renderBars($('statJobBars'), entries);
+  }
+
+  renderWeekly();
+  renderMonthly();
+  renderCategories();
+  renderAcademics();
+  renderJobs();
+</script>

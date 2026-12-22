@@ -1,0 +1,363 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { TIMELINE_TYPES, IMPORTANCES } from '../../scripts/v2/store.mjs';
+---
+
+<AppShell active="timeline" pageTitle="个人时间线">
+  <div class="v2-pagehead">
+    <div>
+      <div class="v2-eyebrow">PERSONAL TIMELINE</div>
+      <h1>个人时间线</h1>
+      <p>学期 / 考试 / 实习 / 求职 / 项目 / 生活事件 — 全部由你自己录入</p>
+    </div>
+    <button type="button" class="v2-btn primary" id="tlNew">＋ 新事件</button>
+  </div>
+
+  <div class="v2-toolbar" role="search">
+    <div class="v2-tabs" id="tlViewTabs" role="tablist" aria-label="视图">
+      <button type="button" class="v2-tab is-active" data-view="timeline">时间线视图</button>
+      <button type="button" class="v2-tab" data-view="month">月视图</button>
+    </div>
+    <div class="v2-tabs" id="tlPeriodTabs">
+      <button type="button" class="v2-tab is-active" data-period="all">全部</button>
+      <button type="button" class="v2-tab" data-period="past">过去</button>
+      <button type="button" class="v2-tab" data-period="today">今天</button>
+      <button type="button" class="v2-tab" data-period="future">未来</button>
+    </div>
+    <select class="v2-select" id="tlTypeFilter" aria-label="按事件类型筛选">
+      <option value="">全部类型</option>
+      {TIMELINE_TYPES.map((t) => <option value={t}>{t}</option>)}
+    </select>
+    <select class="v2-select" id="tlImportanceFilter" aria-label="按重要程度筛选">
+      <option value="">全部重要程度</option>
+      {IMPORTANCES.map((x) => <option value={x}>{x}</option>)}
+    </select>
+    <input class="v2-input" id="tlSearch" type="search" placeholder="搜索事件名称 / 描述…" aria-label="搜索事件" autocomplete="off" />
+    <span class="v2-count" id="tlCount"></span>
+  </div>
+
+  <section id="tlTimelineView" aria-label="时间线列表">
+    <div id="tlList" class="v2-list"></div>
+  </section>
+
+  <section id="tlMonthView" hidden aria-label="月历">
+    <div class="v2-card v2-calwrap">
+      <div class="v2-calhead">
+        <button type="button" class="v2-btn sm" id="calPrev" aria-label="上个月">← 上月</button>
+        <b id="calLabel">—</b>
+        <span class="v2-btnrow">
+          <button type="button" class="v2-btn sm" id="calToday">今天</button>
+          <button type="button" class="v2-btn sm" id="calNext" aria-label="下个月">下月 →</button>
+        </span>
+      </div>
+      <div class="v2-cal" id="calGrid"></div>
+      <div id="tlDayList" class="v2-mt14"></div>
+    </div>
+  </section>
+
+  <dialog class="v2-dialog" id="tlDialog">
+    <div class="v2-dialog-inner">
+      <div class="v2-dialog-head">
+        <h2 id="tlDialogTitle">新事件</h2>
+        <button type="button" class="v2-x" id="tlCloseX" aria-label="关闭">×</button>
+      </div>
+      <form id="tlForm">
+        <div class="v2-dialog-body">
+          <input type="hidden" id="tlId" />
+          <label class="v2-field"><span>事件名称 *</span><input class="v2-input" id="tlTitle" required maxlength="200" placeholder="例：期末考试 · 数据库原理" /></label>
+          <div class="v2-formgrid">
+            <label class="v2-field"><span>事件日期 *</span><input class="v2-input" id="tlDate" type="date" required /></label>
+            <label class="v2-field"><span>事件类型</span><select class="v2-select" id="tlType">
+              {TIMELINE_TYPES.map((t) => <option value={t}>{t}</option>)}
+            </select></label>
+            <label class="v2-field"><span>重要程度</span><select class="v2-select" id="tlImportance">
+              {IMPORTANCES.map((x) => <option value={x}>{x}</option>)}
+            </select></label>
+            <label class="v2-field"><span>关联事项</span><select class="v2-select" id="tlTask"><option value="">无关联</option></select></label>
+          </div>
+          <label class="v2-field"><span>事件描述</span><textarea class="v2-textarea" id="tlDesc" rows="3" placeholder="发生了什么 / 要记住什么"></textarea></label>
+          <p class="v2-muted" id="tlFormError" role="alert"></p>
+        </div>
+        <div class="v2-dialog-foot">
+          <button type="button" class="v2-btn danger v2-del" id="tlDelete" hidden>删除</button>
+          <button type="button" class="v2-btn" id="tlCancel">取消</button>
+          <button type="submit" class="v2-btn primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</AppShell>
+
+<script>
+  import {
+    loadDb, saveDb, uid, nowIso, localDateStr, fmtDate, fmtDateShort, parseDateOnly, esc,
+    TIMELINE_TYPES, IMPORTANCES, IMPORTANCE_ORDER,
+  } from '../../scripts/v2/store.mjs';
+  import { toast, openDialog, closeDialog } from '../../scripts/v2/ui.mjs';
+
+  const $ = (id) => document.getElementById(id);
+  const viewTabs = $('tlViewTabs');
+  const periodTabs = $('tlPeriodTabs');
+  const dialog = $('tlDialog');
+  const today = localDateStr();
+  const state = { view: 'timeline', period: 'all', type: '', importance: '', q: '' };
+  let viewMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let selectedDate = '';
+
+  function badge(txt, cls = '') { return '<span class="v2-badge ' + cls + '">' + esc(txt) + '</span>'; }
+  function impClass(x) { return x === '高' ? 'v2-badge-red' : x === '中' ? 'v2-badge-amber' : 'v2-badge-gray'; }
+  function classes(...xs) { return xs.filter(Boolean).join(' '); }
+
+  function getDb() { return loadDb(); }
+
+  function filteredEvents(db) {
+    const q = state.q.toLowerCase();
+    return (db.timeline || []).filter((e) => {
+      if (state.type && e.type !== state.type) return false;
+      if (state.importance && e.importance !== state.importance) return false;
+      if (q && ![e.title, e.description, e.type].join(' ').toLowerCase().includes(q)) return false;
+      if (state.view === 'timeline') {
+        if (state.period === 'past' && !(e.date < today)) return false;
+        if (state.period === 'today' && e.date !== today) return false;
+        if (state.period === 'future' && !(e.date > today)) return false;
+      }
+      return true;
+    }).sort((a, b) => String(a.date).localeCompare(String(b.date)) || (IMPORTANCE_ORDER[a.importance] ?? 9) - (IMPORTANCE_ORDER[b.importance] ?? 9));
+  }
+
+  function taskTitle(db, id) {
+    if (!id) return '';
+    return (db.tasks || []).find((t) => t.id === id)?.title || '（关联事项已删除）';
+  }
+
+  function eventCard(e, db) {
+    const rel = e.taskId ? '<div class="v2-item-meta">🔗 ' + esc(taskTitle(db, e.taskId)) + '</div>' : '';
+    return '<article class="v2-item" data-id="' + esc(e.id) + '">' +
+      '<div class="v2-item-top"><div><h3 class="v2-item-title">' + esc(e.title) + '</h3>' +
+      '<div class="v2-item-meta">' + badge(e.type, 'v2-badge-gray') + badge('重要 ' + e.importance, impClass(e.importance)) + '<span>📅 ' + esc(fmtDate(e.date)) + '</span></div></div></div>' +
+      (e.description ? '<p class="v2-item-desc">' + esc(e.description) + '</p>' : '') + rel +
+      '<div class="v2-item-actions"><button type="button" class="v2-btn sm" data-action="edit">详情 / 编辑</button><button type="button" class="v2-btn sm danger" data-action="delete">删除</button></div></article>';
+  }
+
+  function renderTimelineList() {
+    const db = getDb();
+    const events = filteredEvents(db);
+    $('tlCount').textContent = '显示 ' + events.length + ' / ' + (db.timeline || []).length + ' 条';
+    if (!events.length) {
+      $('tlList').innerHTML = '<div class="v2-empty">没有匹配的事件。<br />换个筛选，或点右上角「＋ 新事件」。</div>';
+      return;
+    }
+    const past = events.filter((e) => e.date < today);
+    const onToday = events.filter((e) => e.date === today);
+    const future = events.filter((e) => e.date > today);
+    const groups = [['过去', past], ['今天', onToday], ['未来', future]];
+    $('tlList').innerHTML = groups.filter(([, arr]) => arr.length).map(([label, arr]) =>
+      '<div class="v2-group-label">' + label + '（' + arr.length + '）</div>' + arr.map((e) => eventCard(e, db)).join('')
+    ).join('');
+  }
+
+  // ---------- month view ----------
+  function monthStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function dateCellStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  function renderMonth() {
+    const db = getDb();
+    const events = filteredEvents(db).filter((e) => String(e.date).slice(0, 7) === monthStr(viewMonth));
+    const byDate = {};
+    for (const e of events) (byDate[e.date] ||= []).push(e);
+    $('tlCount').textContent = '本月 ' + events.length + ' 个 · 共 ' + (db.timeline || []).length + ' 条';
+    const first = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
+    const days = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0).getDate();
+    const offset = (first.getDay() + 6) % 7; // Monday first
+    const total = Math.ceil((offset + days) / 7) * 7;
+    $('calLabel').textContent = viewMonth.getFullYear() + '年' + (viewMonth.getMonth() + 1) + '月';
+    const dayNames = ['一', '二', '三', '四', '五', '六', '日'];
+    let html = dayNames.map((d) => '<div class="dow">' + d + '</div>').join('');
+    for (let i = 0; i < total; i++) {
+      const dayNum = i - offset + 1;
+      if (dayNum < 1 || dayNum > days) { html += '<div class="v2-calcell is-blank" aria-hidden="true"></div>'; continue; }
+      const ds = monthStr(viewMonth) + '-' + String(dayNum).padStart(2, '0');
+      const evs = byDate[ds] || [];
+      const outline = evs.slice(0, 2).map((e) => '<span class="v2-calevent">' + esc(e.title) + '</span>').join('');
+      const dots = evs.length ? '<div class="v2-caldots">' + evs.map(() => '<i class="v2-caldot"></i>').join('') + '</div>' : '';
+      html += '<button type="button" class="v2-calcell' + (ds === today ? ' is-today' : '') + (ds === selectedDate ? ' is-selected' : '') + '" data-date="' + ds + '" title="' + esc(evs.map((e) => e.title).join(' / ')) + '">' +
+        '<span class="v2-calday">' + dayNum + '</span>' + outline + dots + '</button>';
+    }
+    $('calGrid').innerHTML = html;
+    renderDayList(byDate);
+  }
+
+  function renderDayList(byDateOverride) {
+    const db = getDb();
+    const host = $('tlDayList');
+    if (!selectedDate) {
+      host.innerHTML = '<p class="v2-muted">点日历里的某一天，查看 / 添加当天事件。</p>';
+      return;
+    }
+    const events = byDateOverride ? (byDateOverride[selectedDate] || []) : filteredEvents(db).filter((e) => e.date === selectedDate);
+    host.innerHTML = '<div class="v2-cardhead"><h2>' + esc(fmtDate(selectedDate)) + ' <span class="v2-muted">' + events.length + ' 个事件</span></h2><button type="button" class="v2-btn sm" id="tlAddOnDate">＋ 这天添加</button></div>' +
+      (events.length ? events.map((e) => eventCard(e, db)).join('') : '<div class="v2-empty">这一天还没有事件。</div>');
+    $('tlAddOnDate').addEventListener('click', () => openNew(selectedDate));
+  }
+
+  // ---------- render depending on view ----------
+  function applyFilters() {
+    state.q = $('tlSearch').value.trim();
+    state.type = $('tlTypeFilter').value;
+    state.importance = $('tlImportanceFilter').value;
+    if (state.view === 'timeline') {
+      const db = getDb();
+      const events = filteredEvents(db);
+      $('tlCount').textContent = '显示 ' + events.length + ' / ' + (db.timeline || []).length + ' 条';
+      renderTimelineList();
+    } else {
+      renderMonth();
+    }
+  }
+
+  function setView(view) {
+    state.view = view;
+    for (const b of viewTabs.querySelectorAll('button')) b.classList.toggle('is-active', b.dataset.view === view);
+    $('tlTimelineView').hidden = view !== 'timeline';
+    $('tlMonthView').hidden = view !== 'month';
+    periodTabs.hidden = view !== 'timeline';
+    if (view === 'month') renderMonth(); else { const db = loadDb(); const events = filteredEvents(db); $('tlCount').textContent = '显示 ' + events.length + ' / ' + (db.timeline || []).length + ' 条'; renderTimelineList(); }
+  }
+
+  viewTabs.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-view]');
+    if (b) setView(b.dataset.view);
+  });
+  periodTabs.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-period]');
+    if (!b) return;
+    state.period = b.dataset.period;
+    for (const x of periodTabs.querySelectorAll('button')) x.classList.toggle('is-active', x === b);
+    renderTimelineList();
+  });
+  for (const id of ['tlTypeFilter', 'tlImportanceFilter', 'tlSearch']) {
+    $(id).addEventListener('input', applyFilters);
+    $(id).addEventListener('change', applyFilters);
+  }
+
+  $('calPrev').addEventListener('click', () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); selectedDate = ''; renderMonth(); });
+  $('calNext').addEventListener('click', () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); selectedDate = ''; renderMonth(); });
+  $('calToday').addEventListener('click', () => { const now = new Date(); viewMonth = new Date(now.getFullYear(), now.getMonth(), 1); selectedDate = localDateStr(); renderMonth(); });
+  $('calGrid').addEventListener('click', (ev) => {
+    const cell = ev.target.closest('button[data-date]');
+    if (!cell) return;
+    selectedDate = cell.dataset.date;
+    renderMonth();
+  });
+  $('tlDayList').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button[data-action]');
+    if (!btn) return;
+    const card = btn.closest('[data-id]');
+    if (!card) return;
+    if (btn.dataset.action === 'edit') openEvent(card.dataset.id);
+    if (btn.dataset.action === 'delete') deleteEvent(card.dataset.id);
+  });
+
+  // ---------- dialog CRUD ----------
+  function populateTaskSelect() {
+    const sel = $('tlTask');
+    const db = getDb();
+    const current = sel.value;
+    sel.innerHTML = '<option value="">无关联</option>' + (db.tasks || []).slice().sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))).map((t) => '<option value="' + esc(t.id) + '">' + esc(t.title || '（未命名）') + '</option>').join('');
+    sel.value = current;
+  }
+
+  function resetDialog() {
+    $('tlForm').reset();
+    $('tlId').value = '';
+    $('tlType').value = '学业';
+    $('tlImportance').value = '中';
+    $('tlTask').value = '';
+    $('tlFormError').textContent = '';
+    $('tlDelete').hidden = true;
+    $('tlDialogTitle').textContent = '新事件';
+    populateTaskSelect();
+  }
+
+  function openNew(date = '') {
+    resetDialog();
+    $('tlDate').value = date || today;
+    openDialog(dialog);
+    $('tlTitle').focus();
+  }
+
+  function openEvent(id) {
+    const db = loadDb();
+    const e = db.timeline.find((x) => x.id === id);
+    if (!e) return;
+    resetDialog();
+    $('tlId').value = e.id;
+    $('tlTitle').value = e.title || '';
+    $('tlDate').value = e.date || '';
+    $('tlType').value = e.type || '其他';
+    $('tlImportance').value = e.importance || '中';
+    $('tlTask').value = e.taskId || '';
+    $('tlDesc').value = e.description || '';
+    $('tlDelete').hidden = false;
+    $('tlDialogTitle').textContent = '事件详情';
+    openDialog(dialog);
+  }
+
+  function deleteEvent(id) {
+    const db = loadDb();
+    const e = db.timeline.find((x) => x.id === id);
+    if (!e) return;
+    if (!confirm('确定删除「' + e.title + '」吗？此操作不可撤销（可用备份恢复）。')) return;
+    db.timeline = db.timeline.filter((x) => x.id !== id);
+    saveDb(db);
+    closeDialog(dialog);
+    selectedDate = '';
+    if (state.view === 'month') renderMonth(); else renderTimelineList();
+    toast('已删除事件', { type: 'success' });
+  }
+
+  $('tlNew').addEventListener('click', () => openNew());
+  $('tlCloseX').addEventListener('click', () => closeDialog(dialog));
+  $('tlCancel').addEventListener('click', () => closeDialog(dialog));
+  $('tlDelete').addEventListener('click', () => deleteEvent($('tlId').value));
+
+  $('tlForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const title = $('tlTitle').value.trim();
+    const date = $('tlDate').value;
+    if (!title) { $('tlFormError').textContent = '请填写事件名称。'; return; }
+    if (!date) { $('tlFormError').textContent = '请填写事件日期。'; return; }
+    const data = {
+      title, date, type: $('tlType').value || '其他', importance: $('tlImportance').value || '中',
+      taskId: $('tlTask').value, description: $('tlDesc').value.trim(),
+    };
+    const db = loadDb();
+    const id = $('tlId').value;
+    const now = nowIso();
+    if (id) {
+      const e = db.timeline.find((x) => x.id === id);
+      if (e) Object.assign(e, data, { updatedAt: now });
+    } else {
+      db.timeline.unshift({ id: uid('tl'), ...data, createdAt: now, updatedAt: now });
+    }
+    saveDb(db);
+    closeDialog(dialog);
+    if (state.view === 'month') { const d = parseDateOnly(date); if (d) viewMonth = new Date(d.getFullYear(), d.getMonth(), 1); selectedDate = date; renderMonth(); }
+    else { applyFilters(); }
+    toast('已保存事件：' + title, { type: 'success' });
+  });
+
+  $('tlList').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button[data-action]');
+    if (!btn) return;
+    const card = btn.closest('[data-id]');
+    if (!card) return;
+    if (btn.dataset.action === 'edit') openEvent(card.dataset.id);
+    if (btn.dataset.action === 'delete') deleteEvent(card.dataset.id);
+  });
+
+  // initial
+  renderTimelineList();
+  const openId = new URLSearchParams(location.search).get('open');
+  if (openId) openEvent(openId);
+</script>

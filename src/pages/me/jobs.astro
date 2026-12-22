@@ -1,0 +1,257 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import { JOB_STATUSES } from '../../scripts/v2/store.mjs';
+---
+
+<AppShell active="me" pageTitle="求职管理">
+  <div class="v2-pagehead">
+    <div>
+      <div class="v2-eyebrow">JOB TRACKER</div>
+      <h1>求职管理</h1>
+      <p>公司 · 岗位 · 投递 · 笔试 · 面试 · 结果 — 全部数据由你手动维护</p>
+    </div>
+    <button type="button" class="v2-btn primary" id="jobNew">＋ 新增记录</button>
+  </div>
+
+  <section class="v2-stats v2-stats-4" aria-label="求职概况">
+    <div class="v2-stat"><span class="v2-stat-label">已投递公司</span><span class="v2-stat-num" id="jobStatApplied">—</span><span class="v2-stat-sub">非「待投递」去重</span></div>
+    <div class="v2-stat"><span class="v2-stat-label">推进中</span><span class="v2-stat-num" id="jobStatActive">—</span><span class="v2-stat-sub">已投递 → HR 面</span></div>
+    <div class="v2-stat"><span class="v2-stat-label">已录用</span><span class="v2-stat-num" id="jobStatOffer">—</span><span class="v2-stat-sub">offer</span></div>
+    <div class="v2-stat is-warn"><span class="v2-stat-label">未通过 / 放弃</span><span class="v2-stat-num" id="jobStatClosed">—</span><span class="v2-stat-sub">已结束</span></div>
+  </section>
+
+  <section class="v2-card" aria-labelledby="jobFunnelTitle">
+    <div class="v2-cardhead"><h2 id="jobFunnelTitle">求职进度</h2><span class="v2-muted">按当前状态统计</span></div>
+    <div class="v2-bars" id="jobFunnel"></div>
+  </section>
+
+  <div class="v2-toolbar v2-mt14" role="search">
+    <div class="v2-tabs" id="jobViewTabs">
+      <button type="button" class="v2-tab is-active" data-view="list">招聘列表</button>
+      <button type="button" class="v2-tab" data-view="timeline">招聘时间线</button>
+    </div>
+    <input class="v2-input" id="jobSearch" type="search" placeholder="搜索公司 / 岗位 / 备注…" aria-label="搜索公司或岗位" autocomplete="off" />
+    <select class="v2-select" id="jobCompanyFilter" aria-label="按公司筛选"><option value="">全部公司</option></select>
+    <select class="v2-select" id="jobCityFilter" aria-label="按城市筛选"><option value="">全部城市</option></select>
+    <select class="v2-select" id="jobStatusFilter" aria-label="按状态筛选">
+      <option value="">全部状态</option>
+      {JOB_STATUSES.map((s) => <option value={s}>{s}</option>)}
+    </select>
+    <span class="v2-count" id="jobCount"></span>
+  </div>
+
+  <div id="jobListView"><div id="jobList" class="v2-list"></div></div>
+  <div id="jobTimelineView" hidden><div id="jobTimeline" class="v2-list"></div></div>
+
+  <dialog class="v2-dialog" id="jobDialog">
+    <div class="v2-dialog-inner">
+      <div class="v2-dialog-head">
+        <h2 id="jobDialogTitle">新增记录</h2>
+        <button type="button" class="v2-x" id="jobCloseX" aria-label="关闭">×</button>
+      </div>
+      <form id="jobForm">
+        <div class="v2-dialog-body">
+          <input type="hidden" id="jobId" />
+          <div class="v2-formgrid">
+            <label class="v2-field"><span>公司名称 *</span><input class="v2-input" id="jobCompany" required maxlength="160" placeholder="例：华为" /></label>
+            <label class="v2-field"><span>岗位名称 *</span><input class="v2-input" id="jobPosition" required maxlength="160" placeholder="例：软件开发工程师" /></label>
+            <label class="v2-field"><span>工作城市</span><input class="v2-input" id="jobCity" maxlength="80" placeholder="例：深圳" /></label>
+            <label class="v2-field"><span>招聘批次</span><input class="v2-input" id="jobBatch" maxlength="80" placeholder="例：2027 届秋招 / 春招 / 实习" /></label>
+            <label class="v2-field"><span>投递日期</span><input class="v2-input" id="jobApplyDate" type="date" /></label>
+            <label class="v2-field"><span>简历版本</span><input class="v2-input" id="jobResume" maxlength="80" placeholder="例：v3 / 后端简历" /></label>
+            <label class="v2-field"><span>当前状态</span><select class="v2-select" id="jobStatus">
+              {JOB_STATUSES.map((s) => <option value={s}>{s}</option>)}
+            </select></label>
+            <label class="v2-field"><span>结果</span><input class="v2-input" id="jobResult" maxlength="160" placeholder="例：一面通过 / 等结果 / offer" /></label>
+            <label class="v2-field"><span>笔试时间</span><input class="v2-input" id="jobWrittenDate" type="datetime-local" /></label>
+            <label class="v2-field"><span>面试时间</span><input class="v2-input" id="jobInterviewDate" type="datetime-local" /></label>
+          </div>
+          <label class="v2-field"><span>面试问题</span><textarea class="v2-textarea" id="jobQuestions" rows="2" placeholder="被问到的问题 / 笔试题"></textarea></label>
+          <label class="v2-field"><span>经验 / 复盘</span><textarea class="v2-textarea" id="jobExperience" rows="2" placeholder="答得怎样、下次怎么改"></textarea></label>
+          <label class="v2-field"><span>备注</span><textarea class="v2-textarea" id="jobNotes" rows="2" placeholder="内推人 / 面试官 / 链接…"></textarea></label>
+          <p class="v2-muted" id="jobFormError" role="alert"></p>
+        </div>
+        <div class="v2-dialog-foot">
+          <button type="button" class="v2-btn danger v2-del" id="jobDelete" hidden>删除</button>
+          <button type="button" class="v2-btn" id="jobCancel">取消</button>
+          <button type="submit" class="v2-btn primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</AppShell>
+
+<script>
+  import {
+    loadDb, saveDb, uid, nowIso, fmtDate, fmtDateShort, fmtDateTime, daysFromToday, localDateStr, parseDateTime, esc,
+    JOB_STATUSES,
+  } from '../../scripts/v2/store.mjs';
+  import { toast, openDialog, closeDialog } from '../../scripts/v2/ui.mjs';
+
+  const $ = (id) => document.getElementById(id);
+  const dialog = $('jobDialog');
+  let viewMode = 'list';
+  const filter = { q: '', company: '', city: '', status: '' };
+
+  function badge(txt, cls = '') { return '<span class="v2-badge ' + cls + '">' + esc(txt) + '</span>'; }
+  function statusCls(s) {
+    if (s === '已录用') return 'v2-badge-green';
+    if (s === '未通过' || s === '已放弃') return 'v2-badge-gray';
+    if (s === '待投递') return 'v2-badge-amber';
+    return 'v2-badge-blue';
+  }
+  function cdText(dt) {
+    if (!dt) return '';
+    const d = new Date(dt); if (isNaN(d.getTime())) return '';
+    const dd = daysFromToday(dt.slice(0, 10));
+    if (dd === 0) return '今天';
+    if (dd > 0) return '还有 ' + dd + ' 天';
+    return '已过';
+  }
+
+  function uniqueSorted(vals) { return [...new Set(vals.map((s) => String(s || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh')); }
+  function refreshFilterOptions(db) {
+    for (const [id, key, label] of [['jobCompanyFilter', 'company', '全部公司'], ['jobCityFilter', 'city', '全部城市']]) {
+      const sel = $(id); const cur = sel.value;
+      const vals = uniqueSorted(db.jobs.map((j) => j[key]));
+      sel.innerHTML = '<option value="">' + label + '</option>' + vals.map((v) => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
+      if (vals.includes(cur)) sel.value = cur;
+    }
+  }
+
+  function filtered(db) {
+    const q = filter.q.toLowerCase();
+    return db.jobs.filter((j) => {
+      if (filter.company && (j.company || '').trim() !== filter.company) return false;
+      if (filter.city && (j.city || '').trim() !== filter.city) return false;
+      if (filter.status && j.status !== filter.status) return false;
+      if (q && ![j.company, j.position, j.batch, j.notes, j.questions, j.experience].join(' ').toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function summary(db) {
+    const js = db.jobs || [];
+    const applied = new Set(js.filter((j) => j.status !== '待投递' && (j.company || '').trim()).map((j) => j.company.trim())).size;
+    const active = js.filter((j) => ['已投递', '笔试', '一面', '二面', 'HR面'].includes(j.status)).length;
+    const offer = js.filter((j) => j.status === '已录用').length;
+    const closed = js.filter((j) => ['未通过', '已放弃'].includes(j.status)).length;
+    $('jobStatApplied').textContent = applied;
+    $('jobStatActive').textContent = active;
+    $('jobStatOffer').textContent = offer;
+    $('jobStatClosed').textContent = closed;
+    const counts = Object.fromEntries(JOB_STATUSES.map((s) => [s, js.filter((j) => j.status === s).length]));
+    const max = Math.max(1, ...Object.values(counts));
+    $('jobFunnel').innerHTML = JOB_STATUSES.map((s) => '<div class="v2-bar-row"><span class="v2-bar-label">' + esc(s) + '</span><span class="v2-bar-track"><i class="v2-bar-fill" style="width:' + (counts[s] / max * 100) + '%"></i></span><span class="v2-bar-val">' + counts[s] + '</span></div>').join('');
+  }
+
+  function jobCard(j) {
+    const written = j.writtenDate ? '📝 笔试 ' + fmtDateTime(j.writtenDate) + ' · ' + cdText(j.writtenDate) : '';
+    const interview = j.interviewDate ? '🎤 面试 ' + fmtDateTime(j.interviewDate) + ' · ' + cdText(j.interviewDate) : '';
+    const qa = (j.questions || j.experience) ? '<details class="v2-jobqa"><summary>面试问题 / 经验</summary>' + (j.questions ? '<p><b>问题：</b>' + esc(j.questions) + '</p>' : '') + (j.experience ? '<p><b>经验：</b>' + esc(j.experience) + '</p>' : '') + '</details>' : '';
+    return '<article class="v2-item" data-id="' + esc(j.id) + '">' +
+      '<div class="v2-item-top"><div><h3 class="v2-item-title">' + esc(j.company || '（未填公司）') + ' · ' + esc(j.position || '（未填岗位）') + '</h3>' +
+      '<div class="v2-item-meta">' + badge(j.status, statusCls(j.status)) + (j.city ? badge(j.city, 'v2-badge-gray') : '') + (j.batch ? badge(j.batch, 'v2-badge-gray') : '') + (j.resume ? '<span>简历 ' + esc(j.resume) + '</span>' : '') + '</div></div></div>' +
+      '<div class="v2-item-meta">' + (j.applyDate ? '<span>📮 ' + esc(fmtDate(j.applyDate)) + '</span>' : '') + (written ? '<span>' + written + '</span>' : '') + (interview ? '<span>' + interview + '</span>' : '') + (j.result ? '<span>结果：' + esc(j.result) + '</span>' : '') + '</div>' +
+      qa + (j.notes ? '<p class="v2-item-desc v2-muted">备注：' + esc(j.notes) + '</p>' : '') +
+      '<div class="v2-item-actions"><button type="button" class="v2-btn sm" data-action="edit">详情 / 编辑</button><button type="button" class="v2-btn sm danger" data-action="delete">删除</button></div></article>';
+  }
+
+  function renderAll() {
+    const db = loadDb();
+    refreshFilterOptions(db);
+    summary(db);
+    const rows = filtered(db).sort((a, b) => String(b.applyDate || '').localeCompare(String(a.applyDate || '')) || String(b.createdAt).localeCompare(String(a.createdAt)));
+    $('jobCount').textContent = '显示 ' + rows.length + ' / ' + (db.jobs || []).length + ' 条';
+    if (!rows.length) {
+      $('jobList').innerHTML = '<div class="v2-empty">还没有招聘记录。<br />点右上角「＋ 新增记录」，或换个筛选条件。</div>';
+      $('jobTimeline').innerHTML = '<div class="v2-empty">没有匹配的招聘记录。</div>';
+      return;
+    }
+    $('jobList').innerHTML = rows.map(jobCard).join('');
+
+    const events = [];
+    const ids = new Set(rows.map((j) => j.id));
+    for (const j of rows) {
+      const name = (j.company || '未填公司') + ' · ' + (j.position || '');
+      if (j.applyDate) events.push({ id: j.id, at: j.applyDate + 'T00:00', sort: j.applyDate + 'T00:00', label: '投递', name, status: j.status, allDay: true });
+      if (j.writtenDate) events.push({ id: j.id, at: j.writtenDate, sort: j.writtenDate, label: '笔试', name, status: j.status });
+      if (j.interviewDate) events.push({ id: j.id, at: j.interviewDate, sort: j.interviewDate, label: '面试', name, status: j.status });
+    }
+    events.sort((a, b) => a.sort.localeCompare(b.sort));
+    $('jobTimeline').innerHTML = events.length ? events.map((ev) =>
+      '<a class="v2-row" href="?open=' + encodeURIComponent(ev.id) + '"><div class="v2-row-date">' + esc(fmtDateShort(ev.at)) + '</div>' +
+      '<div class="v2-row-body"><div class="v2-row-title">' + esc(ev.name) + '</div>' +
+      '<div class="v2-row-meta">' + badge(ev.label, ev.label === '面试' ? 'v2-badge-amber' : ev.label === '笔试' ? 'v2-badge-blue' : 'v2-badge-gray') + badge(ev.status, statusCls(ev.status)) + (ev.allDay ? '' : '<span>' + esc(fmtDateTime(ev.at)) + '</span>') + '</div></div></a>'
+    ).join('') : '<div class="v2-empty">还没有投递 / 笔试 / 面试日期记录。</div>';
+  }
+
+  function setView(v) {
+    viewMode = v;
+    document.querySelectorAll('#jobViewTabs button').forEach((b) => b.classList.toggle('is-active', b.dataset.view === v));
+    $('jobListView').hidden = v !== 'list';
+    $('jobTimelineView').hidden = v !== 'timeline';
+  }
+  $('jobViewTabs').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-view]'); if (b) setView(b.dataset.view); });
+
+  function clearForm() {
+    $('jobForm').reset(); $('jobId').value = '';
+    $('jobStatus').value = '待投递';
+    $('jobFormError').textContent = '';
+    $('jobDelete').hidden = true;
+    $('jobDialogTitle').textContent = '新增记录';
+  }
+  function openNew() { clearForm(); openDialog(dialog); $('jobCompany').focus(); }
+  function openJob(id) {
+    const db = loadDb(); const j = db.jobs.find((x) => x.id === id); if (!j) return;
+    clearForm(); $('jobId').value = j.id;
+    for (const [field, key] of [['jobCompany', 'company'], ['jobPosition', 'position'], ['jobCity', 'city'], ['jobBatch', 'batch'], ['jobApplyDate', 'applyDate'], ['jobResume', 'resume'], ['jobStatus', 'status'], ['jobResult', 'result'], ['jobWrittenDate', 'writtenDate'], ['jobInterviewDate', 'interviewDate'], ['jobQuestions', 'questions'], ['jobExperience', 'experience'], ['jobNotes', 'notes']]) {
+      $(field).value = j[key] || '';
+    }
+    $('jobDelete').hidden = false; $('jobDialogTitle').textContent = '招聘详情'; openDialog(dialog);
+  }
+
+  $('jobNew').addEventListener('click', openNew);
+  $('jobCloseX').addEventListener('click', () => closeDialog(dialog));
+  $('jobCancel').addEventListener('click', () => closeDialog(dialog));
+  $('jobDelete').addEventListener('click', () => {
+    const id = $('jobId').value; if (!id) return;
+    if (!confirm('确定删除这条招聘记录吗？此操作不可撤销（可用备份恢复）。')) return;
+    const db = loadDb(); db.jobs = db.jobs.filter((j) => j.id !== id); saveDb(db); closeDialog(dialog); renderAll(); toast('已删除招聘记录', { type: 'success' });
+  });
+
+  $('jobForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const company = $('jobCompany').value.trim(); const position = $('jobPosition').value.trim();
+    if (!company) { $('jobFormError').textContent = '请填写公司名称。'; return; }
+    if (!position) { $('jobFormError').textContent = '请填写岗位名称。'; return; }
+    const data = { company, position, city: $('jobCity').value.trim(), batch: $('jobBatch').value.trim(), applyDate: $('jobApplyDate').value, resume: $('jobResume').value.trim(), status: $('jobStatus').value, result: $('jobResult').value.trim(), writtenDate: $('jobWrittenDate').value, interviewDate: $('jobInterviewDate').value, questions: $('jobQuestions').value.trim(), experience: $('jobExperience').value.trim(), notes: $('jobNotes').value.trim() };
+    const db = loadDb(); const id = $('jobId').value; const now = nowIso();
+    if (id) { const j = db.jobs.find((x) => x.id === id); if (j) Object.assign(j, data, { updatedAt: now }); }
+    else db.jobs.unshift({ id: uid('job'), ...data, createdAt: now, updatedAt: now });
+    saveDb(db); closeDialog(dialog); renderAll(); toast('已保存：' + company + ' · ' + position, { type: 'success' });
+  });
+
+  $('jobList').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button[data-action]'); if (!btn) return;
+    const card = btn.closest('[data-id]'); if (!card) return;
+    if (btn.dataset.action === 'edit') openJob(card.dataset.id);
+    if (btn.dataset.action === 'delete') {
+      const db = loadDb(); const j = db.jobs.find((x) => x.id === card.dataset.id); if (!j) return;
+      if (!confirm('确定删除「' + (j.company || '') + ' · ' + (j.position || '') + '」吗？此操作不可撤销（可用备份恢复）。')) return;
+      db.jobs = db.jobs.filter((x) => x.id !== card.dataset.id); saveDb(db); renderAll(); toast('已删除招聘记录', { type: 'success' });
+    }
+  });
+
+  function syncFilterFromUi() {
+    filter.q = $('jobSearch').value.trim(); filter.company = $('jobCompanyFilter').value; filter.city = $('jobCityFilter').value; filter.status = $('jobStatusFilter').value;
+  }
+  for (const id of ['jobSearch', 'jobCompanyFilter', 'jobCityFilter', 'jobStatusFilter']) {
+    $(id).addEventListener('input', () => { syncFilterFromUi(); renderAll(); });
+    $(id).addEventListener('change', () => { syncFilterFromUi(); renderAll(); });
+  }
+
+  renderAll();
+  const openId = new URLSearchParams(location.search).get('open');
+  if (openId) openJob(openId);
+</script>
