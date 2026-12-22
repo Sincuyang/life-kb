@@ -1,0 +1,112 @@
+---
+import { loadBlocks, groupBlocks } from '../../scripts/kb-lib.mjs';
+import '../styles/global.css';
+
+const base = import.meta.env.BASE_URL;
+const blocks = loadBlocks().filter((b) => b.domain_slug === 'time');
+const grouped = groupBlocks(blocks).filter((g) => g.blocks.length);
+const kindLabel = { anchor: '锚点', term: '学期', period: '区间', timepoint: '时点', recurring: '周期', milestone: '里程碑' };
+const certLabel = { official: '官方', tentative: '待定', estimated: '预估' };
+const dateOf = (s) => String(s || '').slice(0, 10);
+
+const timeline = blocks
+  .filter((b) => b.meta && b.meta.start)
+  .sort((a, b) => dateOf(a.meta.start).localeCompare(dateOf(b.meta.start)));
+
+const fmt = (d) => d.slice(0, 10).replaceAll('-', '.');
+
+const weekBlock = blocks.find((b) => b.id === 'time.calendar.week-now');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f3ec" />
+    <title>时间线 · Life-KB</title>
+    <meta name="description" content="Life-KB 时间模块：校历、假期、学业节点、关键考试、升学求职的时间线。" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="head-inner">
+        <a class="brand" href={`${base}`}>Life<span class="dot">·</span>KB</a>
+        <span class="beta">beta</span>
+        <nav class="headnav">
+          <a href={`${base}`}>← 全部 blocks</a>
+          <a href={`${base}full-overview.txt`} target="_blank" rel="noopener">纯文本 ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <div class="eyebrow">TIME · 2026-2027 · 大四</div>
+        <h1>时间线</h1>
+        <p class="lede">广东工业大学 · 2023 级 计算机科学与技术 · {blocks.length} 个时间块</p>
+      </section>
+
+      {weekBlock && (
+        <div class="nowcard">
+          <span class="nowlabel">现在</span>
+          <div class="nowbody">
+            <b>第 17 教学周</b>
+            <span>2026-12-22 快照 · 距寒假 25 天</span>
+            <a href={`${base}block/${weekBlock.id}/`}>看换算 →</a>
+          </div>
+        </div>
+      )}
+
+      <section class="tlsec">
+        <h2 class="tlh2">有明确起止的节点</h2>
+        <div class="timeline">
+          {timeline.map((b) => (
+            <a class="tlitem" href={`${base}block/${b.id}/`}>
+              <div class="tldate">
+                <b>{fmt(dateOf(b.meta.start))}</b>
+                {b.meta.end && <span>→ {fmt(dateOf(b.meta.end))}</span>}
+              </div>
+              <div class="tlbody">
+                <h3>{b.title}</h3>
+                <div class="tlmeta">
+                  <span class="kbadge">{kindLabel[b.meta.kind] || b.meta.kind}</span>
+                  <span class={`cert cert-${b.meta.certainty}`}>{certLabel[b.meta.certainty] || b.meta.certainty}</span>
+                  {b.meta.date_text && <span class="tlnote">{b.meta.date_text}</span>}
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+        <p class="tlnote">只列出 meta 带 start 的块；考试报名、每学期事项等没有精确日期的，见下面的目录。</p>
+      </section>
+
+      <section class="tlsec">
+        <h2 class="tlh2">全部时间块（{blocks.length}）· 按分类</h2>
+        {grouped.map((g) => (
+          <div class="tlgroups">
+            {g.sections.map((s) => (
+              <div class="tlgroup">
+                <h3 class="tlgroup-title">{s.name} <small>{s.blocks.length}</small></h3>
+                <div class="tllist">
+                  {s.blocks.map((b) => (
+                    <a class="tlrow" href={`${base}block/${b.id}/`}>
+                      <span class="tlrow-title">{b.title}</span>
+                      {b.meta?.date_text && <span class="tlrow-date">{b.meta.date_text}</span>}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </section>
+
+      <p class="sourcefile">数据源：<code>data/time/**/*.md</code> · 校历来源 <a href="https://jwc.gdut.edu.cn/info/1199/4396.htm" target="_blank" rel="noopener">广东工业大学教务处</a></p>
+    </main>
+
+    <footer class="foot">
+      <p>Life-KB · 时间是事件 + 时间表达 · 一个事件一个 block</p>
+    </footer>
+  </body>
+</html>

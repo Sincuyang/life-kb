@@ -14,6 +14,11 @@ export const EXPORT_DIR = path.join(ROOT, 'exports');
 export const BLOCK_TYPES = ['text', 'list', 'steps', 'table', 'checklist', 'template', 'link', 'quote'];
 export const STATUSES = ['draft', 'published', 'archived'];
 export const REQUIRED = ['id', 'domain', 'domain_slug', 'section', 'section_slug', 'type', 'title', 'tags', 'status', 'version', 'created_at', 'updated_at'];
+export const TIME_KINDS = ['anchor', 'term', 'period', 'timepoint', 'recurring', 'milestone'];
+export const TIME_CERTAINTY = ['official', 'tentative', 'estimated'];
+export const TIME_PRECISIONS = ['exact', 'month', 'range', 'estimated'];
+export const TIME_PRIORITIES = ['P0', 'P1', 'P2'];
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function loadTaxonomy() {
   const p = path.join(ROOT, 'schema', 'taxonomy.json');
@@ -102,6 +107,33 @@ export function validateBlocks(blocks) {
     if (b.domain_slug && !domSlugs.has(b.domain_slug)) errors.push(`${label}: domain_slug "${b.domain_slug}" not in schema/taxonomy.json`);
     if (b.domain_slug && b.section_slug && !sections.has(b.domain_slug + '/' + b.section_slug)) warnings.push(`${label}: section_slug "${b.section_slug}" not in taxonomy (domain ${b.domain_slug})`);
     if (!String(b.body || '').trim()) errors.push(`${label}: body is empty`);
+
+    // ---- time domain: meta validation (only for blocks that carry meta) ----
+    if (b.domain_slug === 'time' && b.meta && typeof b.meta === 'object') {
+      const m = b.meta;
+      for (const k of ['kind', 'certainty', 'source', 'verified_at']) {
+        if (!m[k]) errors.push(`${label}: time meta missing "${k}"`);
+      }
+      if (m.kind && !TIME_KINDS.includes(m.kind)) errors.push(`${label}: invalid time meta.kind "${m.kind}"`);
+      if (m.certainty && !TIME_CERTAINTY.includes(m.certainty)) errors.push(`${label}: invalid time meta.certainty "${m.certainty}"`);
+      if (m.precision && !TIME_PRECISIONS.includes(m.precision)) errors.push(`${label}: invalid time meta.precision "${m.precision}"`);
+      if (m.priority && !TIME_PRIORITIES.includes(m.priority)) errors.push(`${label}: invalid time meta.priority "${m.priority}"`);
+      for (const f of ['start', 'end', 'verified_at']) {
+        if (m[f] && !ISO_DATE.test(String(m[f]).slice(0, 10))) errors.push(`${label}: time meta.${f} must start with YYYY-MM-DD`);
+      }
+      if (m.start && m.end && String(m.start).slice(0, 10) > String(m.end).slice(0, 10)) errors.push(`${label}: time meta.start is after end`);
+      if (m.verified_at && ISO_DATE.test(String(m.verified_at)) && String(m.verified_at) > today()) warnings.push(`${label}: verified_at is in the future`);
+      if (m.remind !== undefined && !(Array.isArray(m.remind) && m.remind.every((x) => Number.isInteger(x) && x >= 0))) errors.push(`${label}: time meta.remind must be an array of non-negative integers`);
+      if (m.phases !== undefined) {
+        if (!Array.isArray(m.phases)) errors.push(`${label}: time meta.phases must be an array`);
+        else m.phases.forEach((p, i) => {
+          if (!p || !p.name) errors.push(`${label}: phases[${i}] missing name`);
+          for (const f of ['start', 'end']) if (p && p[f] && !ISO_DATE.test(String(p[f]).slice(0, 10))) errors.push(`${label}: phases[${i}].${f} must start with YYYY-MM-DD`);
+          if (p && p.start && p.end && String(p.start).slice(0, 10) > String(p.end).slice(0, 10)) errors.push(`${label}: phases[${i}].start is after end`);
+        });
+      }
+      if (m.certainty === 'official' && !/^https?:\/\//.test(String(m.source || '')) && !m.source) errors.push(`${label}: official time meta needs a source`);
+    }
   });
   return { errors, warnings };
 }

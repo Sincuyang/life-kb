@@ -36,8 +36,10 @@ def write_blocks(domain_slug, blocks):
             "order": i,
             "created_at": DATE,
             "updated_at": DATE,
-            "source": "life-kb-seed",
+            "source": b.get("source", "life-kb-seed"),
         }
+        if b.get("meta"):
+            meta["meta"] = b["meta"]
         text = "---\n" + yaml.safe_dump(meta, allow_unicode=True, sort_keys=False, width=1000).strip() + "\n---\n\n" + b["body"].strip() + "\n"
         (outdir / fname).write_text(text, encoding="utf-8")
         written += 1

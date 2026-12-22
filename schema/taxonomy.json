@@ -23,6 +23,44 @@
       ]
     },
     {
+      "slug": "time",
+      "name": "时间",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "calendar",
+          "name": "校历"
+        },
+        {
+          "slug": "holiday",
+          "name": "假期"
+        },
+        {
+          "slug": "milestone",
+          "name": "学业节点"
+        },
+        {
+          "slug": "exam",
+          "name": "关键考试"
+        },
+        {
+          "slug": "career",
+          "name": "升学求职"
+        },
+        {
+          "slug": "personal",
+          "name": "个人节点"
+        },
+        {
+          "slug": "plan",
+          "name": "计划与复盘"
+        }
+      ]
+    },
+    {
       "slug": "social",
       "name": "社交",
       "sections": [

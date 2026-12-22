@@ -1,11 +1,11 @@
 # Life-KB · 生活知识块库
 
-把摄影、社交、旅行、吃喝玩乐、购物、学习、生活……拆成一块块**能查、能改、能复用**的 `block`。
+把摄影、时间、社交、旅行、吃喝、玩乐、购物、学习、生活……拆成一块块**能查、能改、能复用**的 `block`。
 
 - 线上预览：https://sincuyang.github.io/life-kb/
 - 纯文字导出：https://sincuyang.github.io/life-kb/full-overview.txt
 
-**现在的内容**：**181 个 block**。摄影 72 · 吃喝 26 · 玩乐 25 · 旅行 29 · 社交 29；购物 / 学习 / 生活待填。已把「吃喝玩乐」拆成 `food`（吃喝）与 `play`（玩乐）两个 domain。
+**现在的内容**：**244 个 block**。摄影 72 · 时间 63 · 社交 29 · 旅行 29 · 吃喝 26 · 玩乐 25；购物 / 学习 / 生活待填。已把「吃喝玩乐」拆成 `food`（吃喝）与 `play`（玩乐）两个 domain。
 
 ---
 
@@ -51,9 +51,11 @@ source: photo-styling-guide
 life-kb/
 ├─ data/                      ← 所有 block（唯一内容源）
 │  ├─ photo/styling/          72 个 block
-│  └─ social/ travel/ food/ shopping/ learning/ life/   （占位，等待填充）
+│  ├─ time/                   63 个时间 block（8 个 section）
+│  └─ social/ travel/ food/ play/ shopping/ learning/ life/
 ├─ schema/
 │  ├─ block.schema.json       block 字段定义
+│  ├─ time-meta.schema.json   时间块 meta 字段定义
 │  └─ taxonomy.json           domain → section 分类树
 ├─ scripts/
 │  ├─ kb.mjs                  命令行：list/show/search/new/set/rm/validate/export/stats
@@ -61,6 +63,7 @@ life-kb/
 │  └─ migrate_photo_blocks.py 摄影服化道 → block 的一次性迁移脚本
 ├─ src/
 │  ├─ pages/index.astro       首页：domain 筛选 + 搜索 + block 卡片
+│  ├─ pages/time.astro        时间线页：有起止日期的节点 + 全部时间块目录
 │  ├─ pages/block/[id].astro  每个 block 的静态详情页
 │  └─ styles/global.css
 ├─ public/full-overview.txt   纯文字导出（彩蛋/附件）
@@ -93,6 +96,17 @@ node scripts/kb.mjs taxonomy                     # 列出 domain / section
 > 正文用任意编辑器改 `.md` 的 body（VS Code / Obsidian 都行）。
 > `set` 只改 frontmatter 字段，会把 `version` +1 并刷新 `updated_at`。
 
+## 时间模块（time）
+
+- 8 个 section：总览 / 校历 / 假期 / 学业节点 / 关键考试 / 升学求职 / 个人节点 / 计划与复盘
+- 一个事件一个 block；报名 / 笔试 / 出分 / 面试等放进 `meta.phases`
+- `meta` 字段（详见 `schema/time-meta.schema.json`）：
+  `kind` · `start` · `end` · `date_text` · `precision` · `term` · `certainty` · `source` · `verified_at` · `remind` · `priority` · `next_action` · `phases`
+- `certainty`: `official`（官方校历）/ `tentative`（待公告）/ `estimated`（预估）
+- 校历来源：广东工业大学教务处《2026-2027 学年度教学日历》
+  https://jwc.gdut.edu.cn/info/1199/4396.htm
+- 时间线页：https://sincuyang.github.io/life-kb/time/
+
 ### 新增一个分类（domain / section）
 
 编辑 `schema/taxonomy.json`，在 `domains` 里加：
@@ -109,7 +123,7 @@ node scripts/kb.mjs taxonomy                     # 列出 domain / section
 npm install
 node scripts/kb.mjs validate
 node scripts/kb.mjs export --out public/full-overview.txt
-npm run build                  # dist/：首页 + 72 个详情页
+npm run build                  # dist/：首页 + 时间线 + 244 个详情页
 # 发布：把 dist 复制到 docs/ 后 push（GitHub Pages 从 docs/ 发布）
 Copy-Item dist docs -Recurse -Force
 git add -A; git commit -m "..."; git push

@@ -18,6 +18,8 @@ const typeLabels = {
   text: '文本', list: '列表', steps: '步骤', table: '表格',
   checklist: '清单', template: '模板', link: '链接', quote: '引用',
 };
+const kindLabels = { anchor: '锚点', term: '学期', period: '区间', timepoint: '时点', recurring: '周期', milestone: '里程碑' };
+const certLabels = { official: '官方', tentative: '待定', estimated: '预估' };
 const label = typeLabels[block.type] || block.type;
 ---
 
@@ -68,6 +70,20 @@ const label = typeLabels[block.type] || block.type;
         <div class="btags">
           {(block.tags || []).map((t) => <span class="tag">{t}</span>)}
         </div>
+        {block.meta && (
+          <div class="timeinfo">
+            <div class="timeinfo-row">
+              {block.meta.date_text && <span class="tchip">⏱ {block.meta.date_text}</span>}
+              {block.meta.start && <span class="tchip mono">{block.meta.start}{block.meta.end ? ' → ' + block.meta.end : ''}</span>}
+              {block.meta.kind && <span class="tchip">{kindLabels[block.meta.kind] || block.meta.kind}</span>}
+              {block.meta.certainty && <span class={`tchip cert cert-${block.meta.certainty}`}>{certLabels[block.meta.certainty] || block.meta.certainty}</span>}
+              {block.meta.priority && <span class={`tchip prio prio-${block.meta.priority}`}>{block.meta.priority}</span>}
+              {block.meta.verified_at && <span class="tchip">核实 {block.meta.verified_at}</span>}
+            </div>
+            {block.meta.next_action && <p class="tnext"><b>下一步</b>：{block.meta.next_action}</p>}
+            {block.meta.source && <p class="tsource">来源：{block.meta.source}</p>}
+          </div>
+        )}
       </header>
 
       <article class="prose" set:html={html} />
