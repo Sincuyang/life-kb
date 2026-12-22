@@ -1,0 +1,100 @@
+---
+import { loadBlocks } from '../../../scripts/kb-lib.mjs';
+import { marked } from 'marked';
+import '../../styles/global.css';
+
+export function getStaticPaths() {
+  const blocks = loadBlocks();
+  return blocks.map((b, i) => ({
+    params: { id: b.id },
+    props: { block: b, prev: blocks[i - 1] ?? null, next: blocks[i + 1] ?? null, total: blocks.length, index: i + 1 },
+  }));
+}
+
+const { block, prev, next, total, index } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const html = await marked.parse(block.body);
+const typeLabels = {
+  text: '文本', list: '列表', steps: '步骤', table: '表格',
+  checklist: '清单', template: '模板', link: '链接', quote: '引用',
+};
+const label = typeLabels[block.type] || block.type;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f3ec" />
+    <title>{block.title} · Life-KB</title>
+    <meta name="description" content={block.title + ' — Life-KB block ' + block.id} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="head-inner">
+        <a class="brand" href={`${base}`}>Life<span class="dot">·</span>KB</a>
+        <span class="beta">beta</span>
+        <nav class="headnav">
+          <a href={`${base}`}>← 全部 blocks</a>
+          <a href={`${base}full-overview.txt`} target="_blank" rel="noopener">纯文本 ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap narrow">
+      <div class="crumbs">
+        <a href={`${base}`}>Life-KB</a>
+        <span>›</span>
+        <span>{block.domain}</span>
+        <span>›</span>
+        <span>{block.section}</span>
+        <span class="crumb-index">{index} / {total}</span>
+      </div>
+
+      <header class="bhead">
+        <div class="bhead-top">
+          <span class="btype t-{block.type}">{label}</span>
+          <span class="bid">{block.id}</span>
+        </div>
+        <h1>{block.title}</h1>
+        <div class="bmeta">
+          <span>v{block.version}</span>
+          <span>updated {block.updated_at}</span>
+          <span>{block.status}</span>
+          {block.source && <span>source: {block.source}</span>}
+        </div>
+        <div class="btags">
+          {(block.tags || []).map((t) => <span class="tag">{t}</span>)}
+        </div>
+      </header>
+
+      <article class="prose" set:html={html} />
+
+      <nav class="pager">
+        {prev ? (
+          <a class="pagerlink prev" href={`${base}block/${prev.id}/`}>
+            <span>← 上一个</span>
+            <b>{prev.title}</b>
+          </a>
+        ) : <span />}
+        {next ? (
+          <a class="pagerlink next" href={`${base}block/${next.id}/`}>
+            <span>下一个 →</span>
+            <b>{next.title}</b>
+          </a>
+        ) : <span />}
+      </nav>
+
+      <p class="sourcefile">
+        源文件：<code>{block.rel}</code> ·
+        <a href={`https://github.com/Sincuyang/life-kb/blob/main/${block.rel}`} target="_blank" rel="noopener">在 GitHub 上编辑 ↗</a>
+      </p>
+    </main>
+
+    <footer class="foot">
+      <p>Life-KB · 一个 block 一个 Markdown 文件 · YAML frontmatter + body</p>
+    </footer>
+  </body>
+</html>

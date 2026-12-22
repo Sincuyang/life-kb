@@ -1,0 +1,128 @@
+# Life-KB · 生活知识块库
+
+把摄影、社交、旅行、吃喝玩乐、购物、学习、生活……拆成一块块**能查、能改、能复用**的 `block`。
+
+- 线上预览：https://sincuyang.github.io/life-kb/
+- 纯文字导出：https://sincuyang.github.io/life-kb/full-overview.txt
+
+**现在的内容**：从摄影「服化道」迁入 **72 个 block**（`photo.styling.*`）；其余 6 个 domain 已建好分类，等待填充。
+
+---
+
+## 1. 一个 block = 一个 Markdown 文件
+
+```
+data/<domain_slug>/<section_slug>/<slug>.md
+例：data/photo/styling/wardrobe-styles.md
+```
+
+```markdown
+---
+id: photo.styling.wardrobe.styles
+domain: 摄影
+domain_slug: photo
+section: 服化道
+section_slug: styling
+type: table
+title: 12 种风格库
+tags: [服装, 风格]
+status: published
+version: 1
+order: 4
+created_at: 2026-12-22
+updated_at: 2026-12-22
+source: photo-styling-guide
+---
+
+| 风格 | 关键词 | 主色 | 常用材质 | 适拍光 |
+|---|---|---|---|---|
+...
+```
+
+- **id**：稳定的 dotted slug（`domain.section.slug`），不要复用、不要用顺序号
+- **type**：`text | list | steps | table | checklist | template | link | quote`
+- **status**：`draft | published | archived`（draft 也显示在预览页；archived 不显示）
+- frontmatter 字段定义见 `schema/block.schema.json`
+- domain / section 的合法值见 `schema/taxonomy.json`
+
+## 2. 目录结构
+
+```
+life-kb/
+├─ data/                      ← 所有 block（唯一内容源）
+│  ├─ photo/styling/          72 个 block
+│  └─ social/ travel/ food/ shopping/ learning/ life/   （占位，等待填充）
+├─ schema/
+│  ├─ block.schema.json       block 字段定义
+│  └─ taxonomy.json           domain → section 分类树
+├─ scripts/
+│  ├─ kb.mjs                  命令行：list/show/search/new/set/rm/validate/export/stats
+│  ├─ kb-lib.mjs              共用：扫描、解析、校验、导出
+│  └─ migrate_photo_blocks.py 摄影服化道 → block 的一次性迁移脚本
+├─ src/
+│  ├─ pages/index.astro       首页：domain 筛选 + 搜索 + block 卡片
+│  ├─ pages/block/[id].astro  每个 block 的静态详情页
+│  └─ styles/global.css
+├─ public/full-overview.txt   纯文字导出（彩蛋/附件）
+├─ exports/full-overview.txt  同上（本地导出）
+├─ docs/                      GitHub Pages 发布目录（dist 的副本）
+└─ astro.config.mjs           base=/life-kb/
+```
+
+## 3. CLI（增删改查）
+
+在 `life-kb` 目录里：
+
+```powershell
+node scripts/kb.mjs list --domain photo          # 查
+node scripts/kb.mjs show photo.styling.wardrobe.styles
+node scripts/kb.mjs search 贝雷帽
+
+node scripts/kb.mjs new travel.itinerary.kyoto-3day --title "京都三日" --type list --tags 行程,京都
+node scripts/kb.mjs set photo.styling.wardrobe.styles --status published --tags 服装,风格
+node scripts/kb.mjs rm photo.styling.demo-test --yes
+
+node scripts/kb.mjs validate                     # 校验（duplicate id、字段、type…）
+node scripts/kb.mjs stats                        # 每个 domain / section 计数
+node scripts/kb.mjs export                       # → exports/full-overview.txt
+node scripts/kb.mjs export --out public/full-overview.txt
+node scripts/kb.mjs taxonomy                     # 列出 domain / section
+```
+
+> `new` 会自动：按 id 前缀找 domain/section 名称、生成文件、分配 order、写日期与 v1。
+> 正文用任意编辑器改 `.md` 的 body（VS Code / Obsidian 都行）。
+> `set` 只改 frontmatter 字段，会把 `version` +1 并刷新 `updated_at`。
+
+### 新增一个分类（domain / section）
+
+编辑 `schema/taxonomy.json`，在 `domains` 里加：
+
+```json
+{ "slug": "travel", "name": "旅行", "sections": [ { "slug": "itinerary", "name": "行程" } ] }
+```
+
+然后直接 `kb new travel.itinerary.xxx` 即可。**以后加分类不用动网页代码。**
+
+## 4. 构建 & 发布
+
+```powershell
+npm install
+node scripts/kb.mjs validate
+node scripts/kb.mjs export --out public/full-overview.txt
+npm run build                  # dist/：首页 + 72 个详情页
+# 发布：把 dist 复制到 docs/ 后 push（GitHub Pages 从 docs/ 发布）
+Copy-Item dist docs -Recurse -Force
+git add -A; git commit -m "..."; git push
+```
+
+- 构建产物必须包含 `docs/.nojekyll`（否则 GitHub Pages 的 Jekyll 会吞掉 `_astro/`）
+- `astro.config.mjs` 的 `base: '/life-kb/'`；如果改仓库名要同步改这里
+- 预览：`node node_modules/astro/astro.js preview --host 127.0.0.1 --port 4322` → http://127.0.0.1:4322/life-kb/
+
+## 5. 路线
+
+- Phase 1 ✅ 内容模型 + Git 文件 + CLI + Astro 预览站（本仓库当前的样子）
+- Phase 2 继续填 `social / travel / food / shopping / learning / life` 的 block
+- Phase 3 需要手机上直接增删改时：加 PocketBase（SQLite + 自带 Admin 后台 + REST），
+  把 `.md` 用脚本导进去，Astro 改为读 API
+- Phase 4 App：PWA → Capacitor 包 APK（复用这个站点，不重写 UI）

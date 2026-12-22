@@ -1,0 +1,165 @@
+---
+import { loadBlocks, groupBlocks } from '../../scripts/kb-lib.mjs';
+import '../styles/global.css';
+
+const base = import.meta.env.BASE_URL;
+const blocks = loadBlocks();
+const groups = groupBlocks(blocks).filter((g) => g.blocks.length > 0);
+const allDomains = groupBlocks(loadBlocks({ includeArchived: true }));
+const activeDomains = allDomains.filter((d) => d.blocks.length > 0);
+const typeLabels = {
+  text: '文本', list: '列表', steps: '步骤', table: '表格',
+  checklist: '清单', template: '模板', link: '链接', quote: '引用',
+};
+
+function plain(s) {
+  return s
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[#>*`|_\-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f3ec" />
+    <title>Life-KB · 生活知识块库</title>
+    <meta name="description" content="把摄影、社交、旅行、吃喝玩乐、购物、学习、生活拆成一块块能查、能改、能复用的知识 block。" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="head-inner">
+        <a class="brand" href={`${base}`}>Life<span class="dot">·</span>KB</a>
+        <span class="beta">beta</span>
+        <nav class="headnav">
+          <a href={`${base}full-overview.txt`} target="_blank" rel="noopener">纯文本导出 ↗</a>
+          <a href="https://github.com/Sincuyang/life-kb" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <div class="eyebrow">PERSONAL KNOWLEDGE BLOCKS</div>
+        <h1>生活知识块库</h1>
+        <p class="lede">把摄影、社交、旅行、吃喝玩乐、购物、学习、生活……<br />拆成一块块能查、能改、能复用的 <b>block</b>。</p>
+        <div class="hero-stats">
+          <div class="stat"><b>{blocks.length}</b><span>blocks</span></div>
+          <div class="stat"><b>{activeDomains.length}<small> / {allDomains.length}</small></b><span>domains 已启用</span></div>
+          <div class="stat"><b>1</b><span>个 section</span></div>
+        </div>
+      </section>
+
+      <div class="controls">
+        <div class="domchips" id="domChips">
+          <button type="button" class="domchip active" data-domain="all">全部 <span>{blocks.length}</span></button>
+          {allDomains.filter((d) => d.blocks.length > 0 || d.slug).map((d) => (
+            <button type="button" class="domchip" data-domain={d.slug}>{d.name} <span>{d.blocks.length}</span></button>
+          ))}
+        </div>
+        <div class="searchrow">
+          <input id="q" type="search" placeholder="搜索 block：帽子 / 角色 / 光线 / id……" autocomplete="off" />
+          <span id="shown" class="shown">{blocks.length} / {blocks.length}</span>
+        </div>
+      </div>
+
+      <div id="groups">
+        {groups.map((g) => (
+          <section class="domgroup" data-domain={g.slug}>
+            <div class="grouphead">
+              <h2>{g.name}</h2>
+              <span class="gcount">{g.blocks.length} blocks</span>
+            </div>
+            {g.sections.map((s) => (
+              <div class="secblock">
+                <h3 class="seclabel">{g.name} › {s.name}</h3>
+                <div class="cards">
+                  {s.blocks.map((b) => (
+                    <a
+                      class="bcard"
+                      href={`${base}block/${b.id}/`}
+                      data-domain={g.slug}
+                      data-search={(b.id + ' ' + b.title + ' ' + (b.tags || []).join(' ') + ' ' + plain(b.body)).toLowerCase()}
+                    >
+                      <div class="btop">
+                        <span class="btype t-{b.type}">{typeLabels[b.type] || b.type}</span>
+                        <span class="bid">{b.id}</span>
+                      </div>
+                      <h4>{b.title}</h4>
+                      <p class="snippet">{plain(b.body).slice(0, 100)}</p>
+                      <div class="btags">{(b.tags || []).map((t) => <span class="tag">{t}</span>)}</div>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+
+      <div class="empty" id="empty" hidden>没有匹配的 block。换个关键词，或换个 domain 看看。</div>
+
+      <section class="howto">
+        <h2>这是怎么维护的？</h2>
+        <pre><code>{`# 查看 / 搜索
+node scripts/kb.mjs list --domain photo
+node scripts/kb.mjs search 贝雷帽
+
+# 增 · 改 · 删
+node scripts/kb.mjs new travel.itinerary.kyoto-3day --title "京都三日" --type list
+node scripts/kb.mjs set photo.styling.wardrobe.styles --status published
+node scripts/kb.mjs rm photo.styling.demo --yes
+
+# 校验 / 导出 / 统计
+node scripts/kb.mjs validate
+node scripts/kb.mjs export --out public/full-overview.txt
+node scripts/kb.mjs stats`}</code></pre>
+        <p class="howtonote">每个 block 就是 <code>data/&lt;domain&gt;/&lt;section&gt;/&lt;slug&gt;.md</code>：YAML frontmatter 存字段，Markdown 写正文。改完 push → 网页自动重建。</p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Life-KB · Astro 静态生成 · 数据源 <code>data/**/*.md</code></p>
+    </footer>
+
+    <script>
+      const cards = Array.from(document.querySelectorAll('.bcard'));
+      const chips = Array.from(document.querySelectorAll('.domchip'));
+      const q = document.getElementById('q');
+      const shown = document.getElementById('shown');
+      const empty = document.getElementById('empty');
+      const groups = Array.from(document.querySelectorAll('.domgroup'));
+      let cur = 'all';
+
+      function apply() {
+        const term = (q.value || '').trim().toLowerCase();
+        let n = 0;
+        cards.forEach((c) => {
+          const okDom = cur === 'all' || c.dataset.domain === cur;
+          const okQ = !term || c.dataset.search.includes(term);
+          const ok = okDom && okQ;
+          c.hidden = !ok;
+          if (ok) n++;
+        });
+        groups.forEach((g) => {
+          const any = g.querySelector('.bcard:not([hidden])');
+          g.hidden = !any;
+        });
+        shown.textContent = n + ' / ' + cards.length;
+        empty.hidden = n > 0;
+      }
+
+      chips.forEach((c) => c.addEventListener('click', () => {
+        cur = c.dataset.domain;
+        chips.forEach((x) => x.classList.toggle('active', x === c));
+        apply();
+      }));
+      q.addEventListener('input', apply);
+    </script>
+  </body>
+</html>

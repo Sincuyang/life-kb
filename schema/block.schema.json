@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sincuyang.github.io/life-kb/schema/block.schema.json",
+  "title": "Life-KB Block",
+  "description": "One editable knowledge block. Stored as Markdown with this object as YAML frontmatter.",
+  "type": "object",
+  "required": [
+    "id", "domain", "domain_slug", "section", "section_slug",
+    "type", "title", "tags", "status", "version", "created_at", "updated_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$",
+      "description": "Stable dotted slug. Never reuse; renaming breaks links."
+    },
+    "domain": { "type": "string", "description": "Display name, e.g. 摄影" },
+    "domain_slug": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "section": { "type": "string", "description": "Display name, e.g. 服化道" },
+    "section_slug": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "type": {
+      "type": "string",
+      "enum": ["text", "list", "steps", "table", "checklist", "template", "link", "quote"]
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+    "version": { "type": "integer", "minimum": 1 },
+    "created_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "updated_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "source": { "type": "string", "description": "Optional origin, e.g. photo-styling-guide" },
+    "meta": { "type": "object", "description": "Free-form extra fields" }
+  },
+  "additionalProperties": true
+}

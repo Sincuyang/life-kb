@@ -1,0 +1,19 @@
+{
+  "name": "life-kb",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "kb": "node scripts/kb.mjs",
+    "validate": "node scripts/kb.mjs validate",
+    "export": "node scripts/kb.mjs export"
+  },
+  "dependencies": {
+    "astro": "^5.18.2",
+    "marked": "^18.4.2",
+    "yaml": "^2.9.1"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "domains": [
+    {
+      "slug": "photo",
+      "name": "摄影",
+      "sections": [
+        { "slug": "styling", "name": "服化道" },
+        { "slug": "gear", "name": "器材" },
+        { "slug": "shooting", "name": "拍摄" },
+        { "slug": "post", "name": "后期" }
+      ]
+    },
+    {
+      "slug": "social",
+      "name": "社交",
+      "sections": [
+        { "slug": "chat", "name": "聊天" },
+        { "slug": "invite", "name": "邀约" },
+        { "slug": "relation", "name": "关系维护" },
+        { "slug": "workplace", "name": "职场沟通" }
+      ]
+    },
+    {
+      "slug": "travel",
+      "name": "旅行",
+      "sections": [
+        { "slug": "prepare", "name": "行前准备" },
+        { "slug": "itinerary", "name": "行程" },
+        { "slug": "gear", "name": "装备" },
+        { "slug": "tips", "name": "避坑" }
+      ]
+    },
+    {
+      "slug": "food",
+      "name": "吃喝玩乐",
+      "sections": [
+        { "slug": "food", "name": "吃" },
+        { "slug": "drink", "name": "喝" },
+        { "slug": "play", "name": "玩" }
+      ]
+    },
+    {
+      "slug": "shopping",
+      "name": "购物",
+      "sections": [
+        { "slug": "clothes", "name": "服饰" },
+        { "slug": "digital", "name": "数码" },
+        { "slug": "price", "name": "比价" },
+        { "slug": "avoid", "name": "避坑" }
+      ]
+    },
+    {
+      "slug": "learning",
+      "name": "学习",
+      "sections": [
+        { "slug": "method", "name": "学习方法" },
+        { "slug": "skill", "name": "技能" },
+        { "slug": "exam", "name": "考试" },
+        { "slug": "tool", "name": "工具" }
+      ]
+    },
+    {
+      "slug": "life",
+      "name": "生活",
+      "sections": [
+        { "slug": "health", "name": "健康" },
+        { "slug": "home", "name": "居家" },
+        { "slug": "money", "name": "理财" },
+        { "slug": "habit", "name": "习惯" }
+      ]
+    }
+  ]
+}
