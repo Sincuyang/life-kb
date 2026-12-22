@@ -5,7 +5,7 @@
 - 线上预览：https://sincuyang.github.io/life-kb/
 - 纯文字导出：https://sincuyang.github.io/life-kb/full-overview.txt
 
-**现在的内容**：从摄影「服化道」迁入 **72 个 block**（`photo.styling.*`）；其余 6 个 domain 已建好分类，等待填充。
+**现在的内容**：**181 个 block**。摄影 72 · 吃喝 26 · 玩乐 25 · 旅行 29 · 社交 29；购物 / 学习 / 生活待填。已把「吃喝玩乐」拆成 `food`（吃喝）与 `play`（玩乐）两个 domain。
 
 ---
 
