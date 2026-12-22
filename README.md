@@ -5,7 +5,7 @@
 - 线上预览：https://sincuyang.github.io/life-kb/
 - 纯文字导出：https://sincuyang.github.io/life-kb/full-overview.txt
 
-**现在的内容**：**244 个 block**。摄影 72 · 时间 63 · 社交 29 · 旅行 29 · 吃喝 26 · 玩乐 25；购物 / 学习 / 生活待填。已把「吃喝玩乐」拆成 `food`（吃喝）与 `play`（玩乐）两个 domain。
+**现在的内容**：**319 个 block**。摄影 72 · 时间 63 · 运动 15 · 健身 20 · 护肤 21 · 每日安排 19 · 社交 29 · 旅行 29 · 吃喝 26 · 玩乐 25；购物 / 学习 / 生活待填。已把「吃喝玩乐」拆成 `food`（吃喝）与 `play`（玩乐）两个 domain。
 
 ---
 
@@ -52,6 +52,7 @@ life-kb/
 ├─ data/                      ← 所有 block（唯一内容源）
 │  ├─ photo/styling/          72 个 block
 │  ├─ time/                   63 个时间 block（8 个 section）
+│  ├─ sport/ fitness/ skincare/ daily/  第 1 批：75 个 block
 │  └─ social/ travel/ food/ play/ shopping/ learning/ life/
 ├─ schema/
 │  ├─ block.schema.json       block 字段定义
@@ -60,7 +61,8 @@ life-kb/
 ├─ scripts/
 │  ├─ kb.mjs                  命令行：list/show/search/new/set/rm/validate/export/stats
 │  ├─ kb-lib.mjs              共用：扫描、解析、校验、导出
-│  └─ migrate_photo_blocks.py 摄影服化道 → block 的一次性迁移脚本
+│  ├─ migrate_photo_blocks.py 摄影服化道 → block 的一次性迁移脚本
+│  └─ gen_*_blocks.py         各域 seed 生成脚本（sport / fitness / skincare / daily / time）
 ├─ src/
 │  ├─ pages/index.astro       首页：domain 筛选 + 搜索 + block 卡片
 │  ├─ pages/time.astro        时间线页：有起止日期的节点 + 全部时间块目录
@@ -136,7 +138,7 @@ node scripts/kb.mjs taxonomy                     # 列出 domain / section
 npm install
 node scripts/kb.mjs validate
 node scripts/kb.mjs export --out public/full-overview.txt
-npm run build                  # dist/：首页 + 时间线 + 244 个详情页
+npm run build                  # dist/：首页 + 时间线 + 319 个详情页
 # 发布：把 dist 复制到 docs/ 后 push（GitHub Pages 从 docs/ 发布）
 Copy-Item dist docs -Recurse -Force
 git add -A; git commit -m "..."; git push

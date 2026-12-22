@@ -61,6 +61,138 @@
       ]
     },
     {
+      "slug": "sport",
+      "name": "运动",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "types",
+          "name": "类目"
+        },
+        {
+          "slug": "choose",
+          "name": "选择"
+        },
+        {
+          "slug": "plan",
+          "name": "计划"
+        },
+        {
+          "slug": "safety",
+          "name": "安全"
+        },
+        {
+          "slug": "log",
+          "name": "记录"
+        }
+      ]
+    },
+    {
+      "slug": "fitness",
+      "name": "健身",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "goals",
+          "name": "目标"
+        },
+        {
+          "slug": "movements",
+          "name": "动作"
+        },
+        {
+          "slug": "plan",
+          "name": "计划"
+        },
+        {
+          "slug": "nutrition",
+          "name": "营养"
+        },
+        {
+          "slug": "recovery",
+          "name": "恢复"
+        },
+        {
+          "slug": "tracking",
+          "name": "记录"
+        }
+      ]
+    },
+    {
+      "slug": "skincare",
+      "name": "护肤",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "basics",
+          "name": "基础"
+        },
+        {
+          "slug": "whitening",
+          "name": "美白"
+        },
+        {
+          "slug": "routine",
+          "name": "日常"
+        },
+        {
+          "slug": "diet-sleep",
+          "name": "饮食作息"
+        },
+        {
+          "slug": "avoid",
+          "name": "避坑"
+        },
+        {
+          "slug": "plan",
+          "name": "方案"
+        }
+      ]
+    },
+    {
+      "slug": "daily",
+      "name": "每日安排",
+      "sections": [
+        {
+          "slug": "overview",
+          "name": "总览"
+        },
+        {
+          "slug": "priority",
+          "name": "优先级"
+        },
+        {
+          "slug": "template",
+          "name": "模板"
+        },
+        {
+          "slug": "energy",
+          "name": "精力"
+        },
+        {
+          "slug": "habit",
+          "name": "习惯"
+        },
+        {
+          "slug": "review",
+          "name": "复盘"
+        },
+        {
+          "slug": "plan",
+          "name": "方案"
+        }
+      ]
+    },
+    {
       "slug": "social",
       "name": "社交",
       "sections": [

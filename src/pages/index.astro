@@ -7,6 +7,7 @@ const blocks = loadBlocks();
 const groups = groupBlocks(blocks).filter((g) => g.blocks.length > 0);
 const allDomains = groupBlocks(loadBlocks({ includeArchived: true }));
 const activeDomains = allDomains.filter((d) => d.blocks.length > 0);
+const activeSections = groups.reduce((n, g) => n + g.sections.length, 0);
 const typeLabels = {
   text: '文本', list: '列表', steps: '步骤', table: '表格',
   checklist: '清单', template: '模板', link: '链接', quote: '引用',
@@ -28,7 +29,7 @@ function plain(s) {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f6f3ec" />
     <title>Life-KB · 生活知识块库</title>
-    <meta name="description" content="把摄影、社交、旅行、吃喝玩乐、购物、学习、生活拆成一块块能查、能改、能复用的知识 block。" />
+    <meta name="description" content="把摄影、时间、运动、健身、护肤、每日安排、社交、旅行、吃喝、玩乐、购物、学习、生活拆成一块块能查、能改、能复用的知识 block。" />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
   </head>
   <body>
@@ -48,11 +49,11 @@ function plain(s) {
       <section class="hero">
         <div class="eyebrow">PERSONAL KNOWLEDGE BLOCKS</div>
         <h1>生活知识块库</h1>
-        <p class="lede">把摄影、社交、旅行、吃喝玩乐、购物、学习、生活……<br />拆成一块块能查、能改、能复用的 <b>block</b>。</p>
+        <p class="lede">把摄影、时间、运动、健身、护肤、每日安排、社交、旅行、吃喝、玩乐、购物、学习、生活……<br />拆成一块块能查、能改、能复用的 <b>block</b>。</p>
         <div class="hero-stats">
           <div class="stat"><b>{blocks.length}</b><span>blocks</span></div>
           <div class="stat"><b>{activeDomains.length}<small> / {allDomains.length}</small></b><span>domains 已启用</span></div>
-          <div class="stat"><b>1</b><span>个 section</span></div>
+          <div class="stat"><b>{activeSections}</b><span>个 section</span></div>
         </div>
       </section>
 
